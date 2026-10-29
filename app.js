@@ -24,7 +24,9 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     7: `<path ${st} d="${star}Z"/>`,
     8: `<path stroke="#fff" stroke-width="4" stroke-linejoin="round" d="M50 88 C20 68 8 50 8 33 C8 18 19 9 31 9 C40 9 46 14 50 21 C54 14 60 9 69 9 C81 9 92 18 92 33 C92 50 80 68 50 88Z"/>`
   };
-  for (let i = 1; i <= 8; i++) d += `<symbol id="s${i}" viewBox="0 0 100 100"><g fill="url(#g${i})">${shapes[i]}</g></symbol>`;
+  d += `<linearGradient id="g9" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#DCE2FF"/><stop offset="1" stop-color="#6C78BC"/></linearGradient>`;
+  shapes[9] = `<path stroke="#fff" stroke-opacity=".8" stroke-width="3" stroke-linejoin="round" d="M30 12 L70 10 L91 38 L84 80 L46 91 L12 74 L9 36 Z"/><path d="M42 28 L52 46 L44 60 M52 46 L68 52 L72 70" stroke="#1A1F4A" stroke-width="4" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
+  for (let i = 1; i <= 9; i++) d += `<symbol id="s${i}" viewBox="0 0 100 100"><g fill="url(#g${i})">${shapes[i]}</g></symbol>`;
   $("defs").innerHTML = d;
 })();
 function gemHTML(v, cls) {
@@ -58,18 +60,20 @@ const sfx = {
   merge(chain, level) { const f = note(chain + level - 1); tone(f, .55, "sine", .13); tone(f * 2, .4, "triangle", .05, .02); buzz(14 + chain * 10); },
   star() { [0, 2, 4, 5, 7, 9].forEach((n, i) => tone(note(n + 3), .5, "triangle", .1, i * .07)); buzz(220); },
   over() { [4, 2, 0].forEach((n, i) => tone(note(n), .7, "sine", .1, i * .22)); buzz(120); },
-  tap() { tone(660, .06, "sine", .05); }
+  tap() { tone(660, .06, "sine", .05); },
+  rise() { tone(98, .45, "triangle", .14); tone(73, .5, "sine", .14, .05); buzz(70); },
+  crumble() { tone(260, .12, "square", .04); tone(180, .15, "square", .04, .05); buzz(25); }
 };
 
 // ---------- game state ----------
 let G = null, busy = false;
 function newGame() {
-  G = { board: E.emptyBoard(), next: [E.spawnGem(1), E.spawnGem(1)], score: 0, light: 0, hi: 1, drops: 0, bestChain: 0, stars: 0 };
+  G = { board: E.emptyBoard(), next: [E.spawnGem(1), E.spawnGem(1)], score: 0, light: 0, hi: 1, drops: 0, bestChain: 0, stars: 0, until: riseEvery(0) };
   // first game: start with an easy setup so the first merge happens fast
   if (!P.tutorial) { G.board[6][1] = 1; G.board[6][3] = 1; G.next = [1, 2]; }
 }
 function saveGame() { save("gg_game", G && !E.isFull(G.board) ? G : null); }
-const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play };
+const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow };
 
 // ---------- layout ----------
 function fit() {
@@ -96,6 +100,8 @@ function renderHud() {
   $("best").textContent = Math.max(P.best, G.score).toLocaleString();
   $("light").textContent = (P.light + G.light).toLocaleString();
   $("next1").innerHTML = gemHTML(G.next[0]); $("next2").innerHTML = gemHTML(G.next[1]);
+  const rs = $("rise"), danger = G.until <= 2 && G.board[0].some(v => v);
+  rs.innerHTML = `<span>▲ NEW ROW</span><b>${G.until}</b>`; rs.className = "rise-pill" + (G.until <= 2 ? " warn" : "") + (danger ? " danger" : "");
   document.body.classList.toggle("nums", S.nums);
 }
 function cellCenter(r, c) { const s = cellPx(); return [c * s + s / 2, r * s + s / 2]; }
@@ -114,28 +120,14 @@ function beam(r, c) {
 }
 
 // ---------- a turn ----------
-async function dropInto(col) {
-  if (busy || !G) return;
-  const gem = G.next[0], res = E.play(G.board, col, gem);
-  if (!res) { buzz(30); return; }
-  busy = true; setTip();
-  sfx.drop();
-  // falling gem
-  const s = cellPx(), el = document.createElement("div");
-  el.className = "falling"; el.innerHTML = gemHTML(gem); el.style.left = col * s + "px"; el.style.top = -s + "px";
-  $("fx").appendChild(el);
-  const ms = 90 + 40 * (res.row + 1);
-  el.style.transitionDuration = ms + "ms";
-  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = `translateY(${(res.row + 1) * s}px)`; }));
-  await sleep(ms);
-  el.remove();
-  let cur = G.board.map(r => r.slice()); cur[res.row][col] = gem;
-  render(cur, { [res.row * COLS + col]: { c: "land" } });
-  await sleep(140);
-  for (const st of res.steps) {
+// Animate merges, chains, Star Hearts, crumbling Rootstones and falling gems
+async function animSteps(steps, cur) {
+  for (const st of steps) {
     // 1) the matching gems shrink into the target
     const cls = {};
     for (const m of st.merges) { for (const [r, c] of m.cells) cls[r * COLS + c] = { c: "mout" }; cls[m.target[0] * COLS + m.target[1]] = { c: "mtarget" }; }
+    for (const [r, c] of st.roots) cls[r * COLS + c] = { c: "mout" };
+    if (st.roots.length) sfx.crumble();
     render(cur, cls);
     await sleep(240);
     // 2) the new brighter gem pops in
@@ -162,14 +154,54 @@ async function dropInto(col) {
     if (far) await sleep(110 + 55 * far + 30);
     cur = st.board.map(r => r.slice());
   }
+  return cur;
+}
+
+async function dropInto(col) {
+  if (busy || !G) return;
+  const gem = G.next[0], res = E.play(G.board, col, gem);
+  if (!res) { buzz(30); return; }
+  busy = true; setTip();
+  sfx.drop();
+  // falling gem
+  const s = cellPx(), el = document.createElement("div");
+  el.className = "falling"; el.innerHTML = gemHTML(gem); el.style.left = col * s + "px"; el.style.top = -s + "px";
+  $("fx").appendChild(el);
+  const ms = 90 + 40 * (res.row + 1);
+  el.style.transitionDuration = ms + "ms";
+  requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = `translateY(${(res.row + 1) * s}px)`; }));
+  await sleep(ms);
+  el.remove();
+  let cur = G.board.map(r => r.slice()); cur[res.row][col] = gem;
+  render(cur, { [res.row * COLS + col]: { c: "land" } });
+  await sleep(140);
+  cur = await animSteps(res.steps, cur);
   G.board = res.board; G.score += res.score; G.light += res.light; G.drops++;
   G.bestChain = Math.max(G.bestChain, res.chain); G.stars += res.stars;
   G.hi = Math.max(G.hi, E.highest(G.board), ...res.steps.flatMap(st => st.merges.map(m => m.level)));
   G.next = [G.next[1], E.spawnGem(G.hi)];
   if (res.steps.length && !P.tutorial) { P.tutorial = true; saveAll(); }
-  render(G.board); renderHud(); saveGame();
+  G.until--;
+  render(G.board); renderHud();
+  if (E.isFull(G.board)) { busy = false; gameOver(); return; }
+  if (G.until <= 0 && !(await riseRow())) { busy = false; gameOver(); return; }
+  renderHud(); saveGame();
   busy = false; setTip();
-  if (E.isFull(G.board)) gameOver();
+}
+
+// Endless pressure: a row of gems and Rootstones pushes up from the bottom
+async function riseRow() {
+  const r = E.rise(G.board, E.rootsPerRow(G.drops));
+  if (!r) return false;
+  sfx.rise();
+  const cls = {};
+  for (let k = 0; k < ROWS * COLS; k++) cls[k] = { c: "rise" };
+  render(r.before, cls);
+  await sleep(420);
+  await animSteps(r.steps, r.before.map(x => x.slice()));
+  G.board = r.board; G.score += r.score; G.light += r.light; G.until = E.riseEvery(G.drops);
+  render(G.board);
+  return true;
 }
 
 // ---------- input: tap a column; long-press a gem to see what it becomes ----------
@@ -197,7 +229,8 @@ function showHold(r, c) {
   const v = G && G.board[r] && G.board[r][c];
   if (!v) return;
   const el = $("hold");
-  el.innerHTML = v === 8 ? `<div class="chip">${gemHTML(8)}</div> Star Heart clears its row and column`
+  el.innerHTML = v === 9 ? `<div class="chip">${gemHTML(9)}</div> Rootstone: make a merge next to it to break it`
+    : v === 8 ? `<div class="chip">${gemHTML(8)}</div> Star Heart clears its row and column`
     : v === 7 ? `3 <div class="chip">${gemHTML(7)}</div> make a <div class="chip">${gemHTML(8)}</div> Star Heart!`
     : `3 <div class="chip">${gemHTML(v)}</div> ${GEMS[v].name} make <div class="chip">${gemHTML(v + 1)}</div> ${GEMS[v + 1].name}`;
   el.hidden = false; buzz(10);
@@ -245,7 +278,8 @@ function helpScreen() {
     <p>Merges can set off <b>chains</b>. Each link in the chain multiplies your score.</p>
     <div class="chain">${ch}</div>
     <p>Three <b>Moons</b> make a <b>Star Heart</b>, which clears its whole row and column.</p>
-    <p>The game ends when every column is full. <b>Hold your finger on a gem</b> to see what it becomes.</p></div>
+    <p><b>Every few drops a new row rises</b> from the bottom with gray <b>Rootstones</b>. They can't merge; make a merge right next to one to break it. Watch the <b>▲ NEW ROW</b> counter.</p>
+    <p>If a row rises while a gem sits in the <b>top row</b>, or every column is full, the game ends. <b>Hold your finger on a gem</b> to see what it becomes.</p></div>
     <button class="btn cyan" id="hb">BACK</button>`;
   show("help"); $("hb").onclick = homeScreen;
 }
@@ -272,7 +306,7 @@ function gameOver() {
   $("ohome").onclick = homeScreen;
   G = null;
 }
-function start() { show(null); render(G.board); renderHud(); setTip(); saveGame(); }
+function start() { if (G.until == null) G.until = riseEvery(G.drops); show(null); render(G.board); renderHud(); setTip(); saveGame(); }
 $("pauseBtn").onclick = pauseScreen;
 
 // Android back button: pause in game, otherwise go home / close
