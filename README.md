@@ -19,3 +19,4 @@ Merge puzzle for Android. Drop glowing gems, merge 3 into a brighter one, chain 
 `node tools/makelevels.js 300` builds `levels-data.js`: each level is made from a seed, then the test bot plays it
 80 times per drop limit to find the drop count that hits the target win rate (easy ~85%, hard ~50%, boss ~35%).
 `node tools/makelevels.js 300 fix` only redoes levels that failed.
+`node tools/retune.js 8 300` then tightens drop limits with the look-ahead bot (plays like a real person): easy ~70%, hard ~38%, boss ~25% bot wins.
