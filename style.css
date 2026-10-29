@@ -103,3 +103,39 @@ body.nums .gem .num{display:block;}
 .newbest{font:700 22px Fredoka;color:#000;background:var(--gold);border-radius:12px;padding:4px 14px;animation:pop .5s;}
 #hold{position:fixed;z-index:35;left:50%;bottom:24px;transform:translateX(-50%);background:var(--panel);border:2px solid var(--gold);border-radius:16px;padding:12px 16px;font-size:17px;display:flex;align-items:center;gap:10px;white-space:nowrap;box-shadow:0 0 24px #FFD44755;}
 #hold .chip{position:relative;width:38px;height:38px;}
+
+/* Journey Mode */
+.mode.boss{color:var(--coral);}
+.drops{text-align:center;min-width:64px;padding:4px 8px;border-radius:14px;background:var(--panel);border:2px solid var(--lime);}
+.drops span{display:block;font:600 11px Fredoka;letter-spacing:.1em;color:var(--lime);}
+.drops b{font:700 26px/1.1 Fredoka;}
+.drops.low{border-color:var(--coral);}.drops.low span{color:var(--coral);}
+#goal{position:relative;overflow:hidden;width:calc(var(--cell)*6 + 16px);margin-top:8px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:14px;background:var(--panel);border:2px solid var(--gold);font-size:16px;}
+#goal i{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);box-shadow:0 0 8px var(--gold);transition:width .3s;}
+#goal .gtxt{flex:1;}#goal .gnum{font:700 18px Fredoka;color:var(--gold);}
+#goal .chip,.goalcard .chip{position:relative;display:inline-block;width:30px;height:30px;vertical-align:middle;}
+.gstar{color:var(--gold);font-size:22px;}
+.goalcard{text-align:center;min-width:270px;}
+.goalcard .bigicon .chip{width:64px;height:64px;}.goalcard .bigicon .gstar{font-size:52px;}
+.gbig{font:700 24px Fredoka;color:var(--gold);margin:4px 0;}
+.warnline{color:var(--coral);margin-top:6px;}
+.bossbadge{font:700 16px Fredoka;letter-spacing:.15em;color:#000;background:var(--coral);border-radius:10px;padding:4px 14px;}
+.stars{display:flex;gap:8px;}
+.st{font-size:20px;color:#ffffff66;}.st.on{color:var(--gold);text-shadow:0 0 10px #FFD447;}
+.st.big{font-size:58px;color:#ffffff40;}.st.big.on{color:var(--gold);animation:starIn .5s cubic-bezier(.3,1.6,.5,1) both;}
+@keyframes starIn{from{transform:scale(0) rotate(-40deg);opacity:0;}to{transform:none;opacity:1;}}
+.btn.big{min-height:64px;font-size:24px;}
+#map{justify-content:flex-start;}
+#map>*:first-child{margin-top:0;}
+.maphead{position:sticky;top:-24px;z-index:2;width:100%;max-width:400px;display:flex;align-items:center;justify-content:space-between;padding:8px 0;background:#0B1026f0;}
+.mstars{font:700 20px Fredoka;color:var(--gold);}
+.path{display:flex;flex-direction:column;align-items:center;gap:18px;padding:20px 0 40px;}
+.node-row{display:flex;flex-direction:column;align-items:center;gap:2px;}
+.node{width:68px;height:68px;border-radius:50%;font:700 24px Fredoka;color:#fff;background:radial-gradient(circle at 40% 30%,#3a47a8,#1A1F4A);border:3px solid var(--gold);box-shadow:0 0 14px #FFD44744;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;}
+.node small{font-size:10px;letter-spacing:.1em;color:#fff;}
+.node.boss{width:82px;height:82px;border-color:var(--coral);box-shadow:0 0 18px #FF5A5F77;}
+.node.cur{border-color:var(--lime);box-shadow:0 0 0 6px #7CFF6B33,0 0 26px #7CFF6B;animation:pulseC 1.2s ease-in-out infinite;}
+@keyframes pulseC{50%{box-shadow:0 0 0 10px #7CFF6B22,0 0 34px #7CFF6B;}}
+.node.locked{border-color:var(--line);box-shadow:none;background:#1A1F4A;font-size:20px;}
+.nstars .st{font-size:16px;}
+.row .btn{min-width:140px;font-size:17px;padding:10px 14px;}

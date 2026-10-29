@@ -9,8 +9,13 @@ Merge puzzle for Android. Drop glowing gems, merge 3 into a brighter one, chain 
 
 ## Phase status
 - [x] Phase 1 — Core puzzle + Endless Grove
-- [ ] Phase 2 — Journey levels, generator, stars, bot tester
+- [x] Phase 2 — Journey levels (300, bot-tested), goals, stars, level map, boss groves
 - [ ] Phase 3 — Art and sound polish, music
 - [ ] Phase 4 — Grove Map meta layer
 - [ ] Phase 5 — Daily systems
 - [ ] Phase 6 — Ads, purchases, boosters, lives
+
+## Making levels
+`node tools/makelevels.js 300` builds `levels-data.js`: each level is made from a seed, then the test bot plays it
+80 times per drop limit to find the drop count that hits the target win rate (easy ~85%, hard ~50%, boss ~35%).
+`node tools/makelevels.js 300 fix` only redoes levels that failed.
