@@ -36,7 +36,7 @@ function gemHTML(v, cls) {
 // ---------- saving ----------
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
-const S = Object.assign({ sound: true, buzz: true, nums: false }, load("gg_settings", {}));
+const S = Object.assign({ sound: true, music: true, buzz: true, nums: false }, load("gg_settings", {}));
 const P = Object.assign({ best: 0, light: 0, games: 0, tutorial: false, level: 1, stars: {}, seen: false }, load("gg_profile", {}));
 function saveAll() { save("gg_settings", S); save("gg_profile", P); }
 
@@ -57,7 +57,8 @@ const note = i => 392 * Math.pow(2, PENTA[Math.min(i, PENTA.length - 1)] / 12);
 function buzz(ms) { if (!S.buzz) return; try { if (window.Android && Android.vibrate) Android.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 const sfx = {
   drop() { tone(196, .12, "sine", .08); buzz(8); },
-  merge(chain, level) { const f = note(chain + level - 1); tone(f, .55, "sine", .13); tone(f * 2, .4, "triangle", .05, .02); buzz(14 + chain * 10); },
+  merge(chain, level) { const f = note(chain + level - 1); tone(f, .7, "sine", .13); tone(f * 2, .5, "triangle", .05, .02); tone(f * 3.01, .25, "sine", .03, .01); buzz(14 + chain * 10); },
+  win() { [0, 2, 4, 7, 9].forEach((n, i) => tone(note(n + 2), .45, "triangle", .1, i * .09)); [7, 9, 12].forEach(n => tone(note(n), 1.4, "sine", .07, .55)); buzz(180); },
   star() { [0, 2, 4, 5, 7, 9].forEach((n, i) => tone(note(n + 3), .5, "triangle", .1, i * .07)); buzz(220); },
   over() { [4, 2, 0].forEach((n, i) => tone(note(n), .7, "sine", .1, i * .22)); buzz(120); },
   tap() { tone(660, .06, "sine", .05); },
@@ -152,13 +153,14 @@ async function animSteps(steps, cur) {
     const shown = st.afterMerge.map(r => r.slice());
     for (const b of st.bursts) shown[b.at[0]][b.at[1]] = 8;
     render(shown, pcls);
-    for (const m of st.merges) { sfx.merge(st.chain, m.level); floatText(m.target[0], m.target[1], "+" + m.pts); }
+    for (const m of st.merges) { sfx.merge(st.chain, m.level); floatText(m.target[0], m.target[1], "+" + m.pts); FX.burst(m.target[0], m.target[1], m.level); }
     if (st.chain >= 2) callout("CHAIN ×" + st.chain + "!");
+    if (st.chain >= 3) FX.shake(st.chain - 2);
     await sleep(320);
     // 3) Star Heart blasts its row and column
     if (st.bursts.length) {
       for (const b of st.bursts) { beam(b.at[0], b.at[1]); floatText(b.at[0], b.at[1], "+" + b.pts); }
-      sfx.star(); callout("STAR HEART!");
+      sfx.star(); callout("STAR HEART!"); FX.shake(4); for (const b of st.bursts) FX.burst(b.at[0], b.at[1], 8, true);
       render(st.afterMerge);
       await sleep(420);
     }
@@ -213,7 +215,7 @@ async function dropInto(col) {
 async function riseRow() {
   const r = E.rise(G.board, G.mode === "level" ? LVL().rpr : E.rootsPerRow(G.drops));
   if (!r) return false;
-  sfx.rise();
+  sfx.rise(); FX.shake(1);
   const cls = {};
   for (let k = 0; k < ROWS * COLS; k++) cls[k] = { c: "rise" };
   render(r.before, cls);
@@ -274,12 +276,12 @@ function setTip() {
 }
 
 // ---------- screens ----------
-function show(id) { for (const s of ["home", "pause", "over", "help", "map"]) $(s).hidden = s !== id; }
+function show(id) { for (const s of ["home", "pause", "over", "help", "map"]) $(s).hidden = s !== id; $("app").style.visibility = id && id !== "pause" && id !== "over" ? "hidden" : ""; }
 function goalIcon(g) { return g.t === "make" ? `<span class="chip">${gemHTML(g.l)}</span>` : g.t === "roots" ? `<span class="chip">${gemHTML(9)}</span>` : `<span class="gstar">★</span>`; }
 const starRow = (n, big) => [1, 2, 3].map(i => `<span class="st${i <= n ? " on" : ""}${big ? " big" : ""}" style="animation-delay:${big ? i * 0.35 : 0}s">★</span>`).join("");
 function toggles() {
   const t = (k, label) => `<button class="toggle${S[k] ? " on" : ""}" data-t="${k}">${label}<i>${S[k] ? "ON" : "OFF"}</i></button>`;
-  return t("sound", "Sound") + t("buzz", "Vibrate") + t("nums", "Show numbers on gems");
+  return t("sound", "Sound effects") + t("music", "Music") + t("buzz", "Vibrate") + t("nums", "Show numbers on gems");
 }
 document.addEventListener("click", e => {
   const t = e.target.closest(".toggle"); if (!t) return;
@@ -362,7 +364,7 @@ function levelEnd(win, why) {
     st = LV.stars(G.left, L.drops);
     G.light += st * 10 + (L.boss ? 50 : 0);
     P.stars[n] = Math.max(P.stars[n] || 0, st); P.level = Math.max(P.level, Math.min(n + 1, LEVELS.length));
-    sfx.star();
+    sfx.win();
   } else sfx.over();
   P.light += G.light; P.games++; saveAll(); save("gg_game", null);
   const g = L.goal;

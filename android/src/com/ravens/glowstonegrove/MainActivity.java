@@ -12,6 +12,6 @@ public class MainActivity extends Activity {
     if(Build.VERSION.SDK_INT>=26)v.vibrate(VibrationEffect.createOneShot(ms,VibrationEffect.DEFAULT_AMPLITUDE));else v.vibrate(ms);}}
   class Back implements ValueCallback<String>{public void onReceiveValue(String r){if(!"true".equals(r))finish();}}
   @Override public void onBackPressed(){w.evaluateJavascript("window.handleBack?handleBack():false",new Back());}
-  @Override protected void onPause(){super.onPause();w.onPause();}
-  @Override protected void onResume(){super.onResume();w.onResume();}
+  @Override protected void onPause(){super.onPause();w.evaluateJavascript("window.appPause&&appPause()",null);w.onPause();}
+  @Override protected void onResume(){super.onResume();w.onResume();w.evaluateJavascript("window.appResume&&appResume()",null);}
 }
