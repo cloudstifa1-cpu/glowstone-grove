@@ -201,3 +201,11 @@ body{background:transparent!important;}
 .spcard .locked{filter:brightness(0) drop-shadow(0 0 1px #6c78bc);}
 .spname{font:700 20px Fredoka;color:#fff;}.spcard.on .spname{color:var(--gold);}
 .sparea{font-size:15px;color:#fff;}
+
+/* fit short phone screens: never squeeze menu items, tighter home */
+.screen>*{flex-shrink:0;}
+#home{gap:8px;padding:14px 16px 18px;}
+.grove{height:min(31vh,380px);}
+#home .btn.big{min-height:58px;}
+#home .btn.restore{min-height:58px;padding:8px 18px;}
+.maphead{margin:0 -20px;width:calc(100% + 40px);max-width:none;padding:10px 20px;background:#0B1026;box-shadow:0 6px 16px #0B1026;}

@@ -135,7 +135,7 @@ const Grove = (function () {
       ${saved ? `<button class="btn lime" id="contBtn">${sv}</button>` : ""}
       <button class="btn ${saved ? "cyan" : "lime"} big" id="lvlBtn">PLAY LEVEL ${lvl}</button>
       <div class="row"><button class="btn cyan" id="mapBtn">LEVEL MAP</button><button class="btn cyan" id="playBtn">ENDLESS</button></div>
-      <div class="row"><button class="btn ghost" id="spBtn">SPIRITS</button><button class="btn ghost" id="helpBtn">HOW TO PLAY</button><button class="btn ghost" id="setBtn">SETTINGS</button></div>`;
+      <div class="row"><button class="btn ghost" id="spBtn">SPIRITS</button><button class="btn ghost" id="helpBtn">HELP</button><button class="btn ghost" id="setBtn">SETTINGS</button></div>`;
     show("home");
     if (saved) $("contBtn").onclick = () => { G = saved; start(); };
     $("playBtn").onclick = () => { newGame(); start(); };
