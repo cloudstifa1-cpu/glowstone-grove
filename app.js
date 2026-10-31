@@ -37,7 +37,7 @@ function gemHTML(v, cls) {
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const S = Object.assign({ sound: true, music: true, buzz: true, nums: false }, load("gg_settings", {}));
-const P = Object.assign({ best: 0, light: 0, games: 0, tutorial: false, level: 1, stars: {}, seen: false }, load("gg_profile", {}));
+const P = Object.assign({ best: 0, light: 0, games: 0, tutorial: false, level: 1, stars: {}, seen: false, restored: 0 }, load("gg_profile", {}));
 function saveAll() { save("gg_settings", S); save("gg_profile", P); }
 
 // ---------- sound + vibration ----------
@@ -289,26 +289,7 @@ document.addEventListener("click", e => {
   t.classList.toggle("on", S[t.dataset.t]); t.querySelector("i").textContent = S[t.dataset.t] ? "ON" : "OFF";
   document.body.classList.toggle("nums", S.nums);
 });
-function homeScreen() {
-  const saved = load("gg_game", null);
-  let row = ""; for (let i = 1; i <= 8; i++) row += `<div class="chip">${gemHTML(i)}</div>`;
-  const lvl = Math.min(P.level, LEVELS.length), stars = Object.values(P.stars).reduce((a, b) => a + b, 0);
-  const sv = saved ? (saved.mode === "level" ? "CONTINUE LEVEL " + saved.n : "CONTINUE ENDLESS") : "";
-  $("home").innerHTML = `<div class="gemrow">${row}</div>
-    <h1 class="title">Glowstone<br>Grove</h1><div class="subtitle">MERGE · GLOW · RESTORE</div>
-    ${saved ? `<button class="btn lime" id="contBtn">${sv}</button>` : ""}
-    <button class="btn ${saved ? "cyan" : "lime"} big" id="lvlBtn">PLAY LEVEL ${lvl}</button>
-    <div class="row"><button class="btn cyan" id="mapBtn">LEVEL MAP</button><button class="btn cyan" id="playBtn">ENDLESS</button></div>
-    <div class="stats">★ <span class="g">${stars}</span> stars &nbsp;·&nbsp; LIGHT <span class="g">✦ ${P.light.toLocaleString()}</span><br>ENDLESS BEST <span class="g">${P.best.toLocaleString()}</span></div>
-    <div class="row"><button class="btn ghost" id="helpBtn">HOW TO PLAY</button><button class="btn ghost" id="setBtn">SETTINGS</button></div>`;
-  show("home");
-  if (saved) $("contBtn").onclick = () => { G = saved; start(); };
-  $("playBtn").onclick = () => { newGame(); start(); };
-  $("lvlBtn").onclick = () => levelIntro(lvl);
-  $("mapBtn").onclick = mapScreen;
-  $("helpBtn").onclick = helpScreen;
-  $("setBtn").onclick = () => { $("help").innerHTML = `<div class="h2">Settings</div>${toggles()}<button class="btn cyan" id="hb">BACK</button>`; show("help"); $("hb").onclick = homeScreen; };
-}
+function homeScreen() { Grove.home(); }
 function helpScreen() {
   let ch = ""; for (let i = 1; i <= 8; i++) ch += `<div><div class="chip">${gemHTML(i)}</div>${GEMS[i].name}</div>`;
   $("help").innerHTML = `<div class="h2">How to Play</div><div class="card">
@@ -371,12 +352,13 @@ function levelEnd(win, why) {
   $("over").innerHTML = win
     ? `<div class="h2">${L.boss ? "Boss Grove Cleared!" : "Level Complete!"}</div><div class="stars">${starRow(st, true)}</div>
        <div class="stats">Score <span class="g">${G.score.toLocaleString()}</span> &nbsp;·&nbsp; Drops left <span class="g">${G.left}</span><br>Light earned <span class="g">✦ ${G.light.toLocaleString()}</span></div>
-       ${n < LEVELS.length ? `<button class="btn lime big" id="nextBtn">NEXT LEVEL</button>` : ""}<button class="btn cyan" id="mapB">LEVEL MAP</button>`
+       ${Grove.canRestore() ? `<button class="btn gold pulse" id="grBtn">✦ RESTORE THE GROVE</button>` : ""}${n < LEVELS.length ? `<button class="btn lime big" id="nextBtn">NEXT LEVEL</button>` : ""}<button class="btn cyan" id="mapB">LEVEL MAP</button>`
     : `<div class="h2">So close!</div><div class="subtitle">${why === "drops" ? "OUT OF DROPS" : "THE GROVE FILLED UP"}</div>
        <div class="card goalcard"><div class="bigicon">${goalIcon(g)}</div><div class="gbig">${Math.min(G.prog, g.c).toLocaleString()} / ${g.c.toLocaleString()}</div><div>${LV.goalText(g)}</div></div>
        <div class="stats">Light earned <span class="g">✦ ${G.light.toLocaleString()}</span></div>
        <button class="btn lime big" id="retryBtn">TRY AGAIN</button><button class="btn cyan" id="mapB">LEVEL MAP</button>`;
   show("over");
+  if ($("grBtn")) $("grBtn").onclick = homeScreen;
   if ($("nextBtn")) $("nextBtn").onclick = () => levelIntro(n + 1);
   if ($("retryBtn")) $("retryBtn").onclick = () => { newLevel(n); start(); };
   $("mapB").onclick = mapScreen;
@@ -390,10 +372,11 @@ function gameOver() {
     ${newBest ? `<div class="newbest">NEW BEST!</div>` : ""}
     <div class="score" style="font-size:48px">${G.score.toLocaleString()}</div>
     <div class="stats">Light earned <span class="g">✦ ${G.light.toLocaleString()}</span><br>Biggest gem: <span class="g">${GEMS[G.hi].name}</span> &nbsp;·&nbsp; Best chain: <span class="g">×${G.bestChain || 1}</span><br>Gems dropped: <span class="g">${G.drops}</span></div>
-    <button class="btn lime" id="againBtn">PLAY AGAIN</button><button class="btn cyan" id="ohome">HOME</button>`;
+    ${Grove.canRestore() ? `<button class="btn gold pulse" id="grBtn">✦ RESTORE THE GROVE</button>` : ""}<button class="btn lime" id="againBtn">PLAY AGAIN</button><button class="btn cyan" id="ohome">HOME</button>`;
   show("over");
   $("againBtn").onclick = () => { newGame(); start(); };
   $("ohome").onclick = homeScreen;
+  if ($("grBtn")) $("grBtn").onclick = homeScreen;
   G = null;
 }
 function start() { if (!G.mode) G.mode = "endless"; if (G.mode === "endless" && G.until == null) G.until = riseEvery(G.drops); show(null); render(G.board); renderHud(); setTip(); saveGame(); }

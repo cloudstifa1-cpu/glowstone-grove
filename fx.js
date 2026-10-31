@@ -91,6 +91,11 @@ const FX = (function () {
     if (parts.length > 220) parts.splice(0, parts.length - 220);
     if (!running) { running = true; requestAnimationFrame(tick); }
   }
+  function burstXY(x, y, colors, n, big) {
+    for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = big ? rand(3, 9) : rand(1.5, 4.5); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.2, life: 1, d: rand(.014, .026), r: rand(5, 13), c: colors[i % colors.length] }); }
+    if (parts.length > 220) parts.splice(0, parts.length - 220);
+    if (!running) { running = true; requestAnimationFrame(tick); }
+  }
   function tick() {
     sx.clearRect(0, 0, innerWidth, innerHeight);
     for (const p of parts) {
@@ -214,5 +219,5 @@ const FX = (function () {
   document.addEventListener("visibilitychange", () => document.hidden ? pauseAll() : resumeAll());
   window.appPause = pauseAll; window.appResume = resumeAll;
 
-  return { burst, shake, Music, paused: false };
+  return { burst, burstXY, shake, Music, paused: false };
 })();
