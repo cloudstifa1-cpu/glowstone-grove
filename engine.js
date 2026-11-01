@@ -141,4 +141,16 @@ function resolve(b, focus) {
   return { steps, board: b, score, light, chain, stars };
 }
 
-if (typeof module !== "undefined") module.exports = { COLS, ROWS, STAR, ROOT, GEMS, rise, resolve, riseEvery, rootsPerRow, emptyBoard, landingRow, isFull, highest, spawnGem, findGroups, gravity, play };
+// Power-ups: clear the given cells, gems fall, then any merges they cause play out
+function blast(board, cells) {
+  const b = cloneBoard(board), cleared = [];
+  let roots = 0;
+  for (const [r, c] of cells) if (b[r][c]) { cleared.push([r, c]); if (b[r][c] === ROOT) roots++; b[r][c] = 0; }
+  const afterClear = cloneBoard(b), g = gravity(b);
+  const res = resolve(cloneBoard(g.board), new Set(g.moves.map(m => m.to[0] * COLS + m.to[1])));
+  res.score += cleared.length * 15; res.light += roots;
+  res.first = { cleared, roots, afterClear, moves: g.moves, board: cloneBoard(g.board) };
+  return res;
+}
+
+if (typeof module !== "undefined") module.exports = { blast, COLS, ROWS, STAR, ROOT, GEMS, rise, resolve, riseEvery, rootsPerRow, emptyBoard, landingRow, isFull, highest, spawnGem, findGroups, gravity, play };

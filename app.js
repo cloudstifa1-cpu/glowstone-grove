@@ -37,7 +37,7 @@ function gemHTML(v, cls) {
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const S = Object.assign({ sound: true, music: true, buzz: true, nums: false }, load("gg_settings", {}));
-const P = Object.assign({ best: 0, light: 0, games: 0, tutorial: false, level: 1, stars: {}, seen: false, restored: 0 }, load("gg_profile", {}));
+const P = Object.assign({ best: 0, light: 0, games: 0, tutorial: false, level: 1, stars: {}, seen: false, restored: 0, inv: { row: 2, col: 2 } }, load("gg_profile", {}));
 function saveAll() { save("gg_settings", S); save("gg_profile", P); }
 
 // ---------- sound + vibration ----------
@@ -82,11 +82,11 @@ function newLevel(n) {
 }
 function nextGem() { return G.mode === "level" ? LV.spawnFor(LVL().top, Math.random) : E.spawnGem(G.hi); }
 function saveGame() { save("gg_game", G && !E.isFull(G.board) ? G : null); }
-const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow };
+const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow, blast };
 
 // ---------- layout ----------
 function fit() {
-  const c = Math.floor(Math.min((innerWidth - 40) / COLS, (innerHeight - 280) / ROWS, 76));
+  const c = Math.floor(Math.min((innerWidth - 40) / COLS, (innerHeight - 340) / ROWS, 76));
   document.documentElement.style.setProperty("--cell", Math.max(c, 36) + "px");
 }
 addEventListener("resize", fit); fit();
@@ -120,6 +120,7 @@ function renderHud() {
   const rs = $("rise"), danger = G.until <= 2 && G.board[0].some(v => v);
   rs.innerHTML = `<span>▲ NEW ROW</span><b>${G.until}</b>`; rs.className = "rise-pill" + (G.until <= 2 ? " warn" : "") + (danger ? " danger" : "");
   document.body.classList.toggle("nums", S.nums);
+  renderPowers();
 }
 function cellCenter(r, c) { const s = cellPx(); return [c * s + s / 2, r * s + s / 2]; }
 function floatText(r, c, txt) {
@@ -177,6 +178,7 @@ async function animSteps(steps, cur) {
 
 async function dropInto(col) {
   if (busy || !G) return;
+  if (G.aim) return usePower(col);
   const gem = G.next[0], res = E.play(G.board, col, gem);
   if (!res) { buzz(30); return; }
   busy = true; setTip();
@@ -276,7 +278,7 @@ function setTip() {
 }
 
 // ---------- screens ----------
-function show(id) { for (const s of ["home", "pause", "over", "help", "map"]) $(s).hidden = s !== id; $("app").style.visibility = id && id !== "pause" && id !== "over" ? "hidden" : ""; }
+function show(id) { if (G) { G.aim = null; document.body.classList.remove("aiming"); } for (const s of ["home", "pause", "over", "help", "map"]) $(s).hidden = s !== id; $("app").style.visibility = id && id !== "pause" && id !== "over" ? "hidden" : ""; }
 function goalIcon(g) { return g.t === "make" ? `<span class="chip">${gemHTML(g.l)}</span>` : g.t === "roots" ? `<span class="chip">${gemHTML(9)}</span>` : `<span class="gstar">★</span>`; }
 const starRow = (n, big) => [1, 2, 3].map(i => `<span class="st${i <= n ? " on" : ""}${big ? " big" : ""}" style="animation-delay:${big ? i * 0.35 : 0}s">★</span>`).join("");
 function toggles() {
@@ -289,7 +291,28 @@ document.addEventListener("click", e => {
   t.classList.toggle("on", S[t.dataset.t]); t.querySelector("i").textContent = S[t.dataset.t] ? "ON" : "OFF";
   document.body.classList.toggle("nums", S.nums);
 });
-function homeScreen() { Grove.home(); }
+function homeScreen() {
+  const saved = load("gg_game", null);
+  let row = ""; for (let i = 1; i <= 8; i++) row += `<div class="chip">${gemHTML(i)}</div>`;
+  const lvl = Math.min(P.level, LEVELS.length);
+  const sv = saved ? (saved.mode === "level" ? "CONTINUE LEVEL " + saved.n : "CONTINUE ENDLESS") : "";
+  $("home").innerHTML = `<div class="gemrow">${row}</div>
+    <h1 class="title">Glowstone<br>Grove</h1><div class="subtitle">DROP · MERGE · GLOW</div>
+    <div class="ghead"><div class="glight">✦ ${P.light.toLocaleString()}</div><div class="gstars">💥 ${P.inv.row} &nbsp; ⚡ ${P.inv.col}</div></div>
+    ${saved ? `<button class="btn lime" id="contBtn">${sv}</button>` : ""}
+    <button class="btn ${saved ? "cyan" : "lime"} big" id="lvlBtn">PLAY LEVEL ${lvl}</button>
+    <div class="row"><button class="btn cyan" id="mapBtn">FOREST PATH</button><button class="btn cyan" id="playBtn">ENDLESS</button></div>
+    <div class="stats">ENDLESS BEST <span class="g">${P.best.toLocaleString()}</span></div>
+    <div class="row"><button class="btn gold" id="shopBtn">SHOP</button><button class="btn ghost" id="helpBtn">HELP</button><button class="btn ghost" id="setBtn">SETTINGS</button></div>`;
+  show("home");
+  if (saved) $("contBtn").onclick = () => { G = saved; start(); };
+  $("playBtn").onclick = () => { newGame(); start(); };
+  $("lvlBtn").onclick = () => levelIntro(lvl);
+  $("mapBtn").onclick = () => mapScreen();
+  $("shopBtn").onclick = () => shopScreen(homeScreen);
+  $("helpBtn").onclick = helpScreen;
+  $("setBtn").onclick = () => { $("help").innerHTML = `<div class="h2">Settings</div>${toggles()}<button class="btn cyan" id="hb">BACK</button>`; show("help"); $("hb").onclick = homeScreen; };
+}
 function helpScreen() {
   let ch = ""; for (let i = 1; i <= 8; i++) ch += `<div><div class="chip">${gemHTML(i)}</div>${GEMS[i].name}</div>`;
   $("help").innerHTML = `<div class="h2">How to Play</div><div class="card">
@@ -299,6 +322,7 @@ function helpScreen() {
     <div class="chain">${ch}</div>
     <p>Three <b>Moons</b> make a <b>Star Heart</b>, which clears its whole row and column.</p>
     <p><b>Every few drops a new row rises</b> from the bottom with gray <b>Rootstones</b>. They can't merge; make a merge right next to one to break it. Watch the <b>▲ NEW ROW</b> counter.</p>
+    <p><b>Power-ups:</b> 💥 <b>Row Bomb</b> drops into a column and blasts the row it lands on. ⚡ <b>Column Zap</b> clears a whole column. Using one doesn't cost a drop. Buy more with ✦ Light in the <b>Shop</b>.</p>
     <p>If a row rises while a gem sits in the <b>top row</b>, or every column is full, the game ends. <b>Hold your finger on a gem</b> to see what it becomes.</p></div>
     <button class="btn cyan" id="hb">BACK</button>`;
   show("help"); $("hb").onclick = homeScreen;
@@ -314,52 +338,190 @@ function pauseScreen() {
 }
 
 // ---------- Journey Mode ----------
-function mapScreen() {
-  const top = Math.min(LEVELS.length, P.level + 12);
+// ---------- forest path: beat a level and a glowing wisp travels up to the next one ----------
+const DECOR = [
+  { c: "#FFD447", s: `<rect x="18.5" y="20" width="3" height="18" fill="#8a6a4a"/><rect x="12" y="8" width="16" height="15" rx="4" fill="#FFD447" stroke="#8a6a2a" stroke-width="2"/><path d="M14 8 L20 2 L26 8Z" fill="#8a6a2a"/>` },
+  { c: "#3FE0FF", s: `<rect x="17" y="22" width="6" height="14" rx="2" fill="#E8F6FF"/><path d="M6 23 Q20 2 34 23Z" fill="#3FE0FF"/><circle cx="15" cy="16" r="2.2" fill="#fff"/><circle cx="24" cy="13" r="1.8" fill="#fff"/>` },
+  { c: "#A35CFF", s: `<path d="M20 38 L13 16 L20 3 L27 16Z" fill="#A35CFF" stroke="#fff" stroke-opacity=".6" stroke-width="1.5"/><path d="M11 38 L7 26 L11 18 L15 26Z" fill="#c79bff"/><path d="M29 38 L26 28 L30 21 L34 28Z" fill="#c79bff"/>` },
+  { c: "#FF5FC8", s: `<path d="M20 22 L20 38" stroke="#4CFF7A" stroke-width="2.5"/>${[0, 1, 2, 3, 4].map(k => { const a = k * 1.2566 - 1.57; return `<circle cx="${(20 + 7 * Math.cos(a)).toFixed(1)}" cy="${(15 + 7 * Math.sin(a)).toFixed(1)}" r="5.5" fill="#FF5FC8"/>`; }).join("")}<circle cx="20" cy="15" r="3.5" fill="#FFF3B0"/>` },
+  { c: "#4CFF7A", s: `<rect x="18" y="26" width="4" height="12" fill="#7a5638"/><circle cx="20" cy="17" r="12" fill="#2fae5c"/><circle cx="14" cy="14" r="2" fill="#D9FF6B"/><circle cx="25" cy="19" r="2" fill="#D9FF6B"/><circle cx="21" cy="10" r="1.6" fill="#D9FF6B"/>` }
+];
+const nodeX = n => Math.round(Math.sin(n * 0.85) * 80);
+async function mapScreen(from) {
+  const top = Math.min(LEVELS.length, P.level + 12), arrive = from ? from + 1 : 0;
   let h = "";
   for (let n = top; n >= 1; n--) {
-    const L = LEVELS[n - 1], open = n <= P.level, st = P.stars[n] || 0, cur = n === P.level;
-    const x = Math.round(Math.sin(n * 0.85) * 80);
-    h += `<div class="node-row" style="transform:translateX(${x}px)"><button class="node${open ? "" : " locked"}${cur ? " cur" : ""}${L.boss ? " boss" : ""}" data-n="${n}" ${open ? "" : "disabled"}>${L.boss ? "<small>BOSS</small>" : ""}${open ? n : "🔒"}</button>${open && st ? `<div class="nstars">${starRow(st)}</div>` : ""}</div>`;
+    const L = LEVELS[n - 1], open = n <= P.level, done = n < P.level || P.stars[n];
+    const x = nodeX(n), side = x > 0 ? -1 : 1, d = DECOR[n % DECOR.length];
+    const lit = open && n !== arrive;
+    h += `<div class="node-row" style="transform:translateX(${x}px)">
+      <svg class="deco${lit ? " lit" : ""}" data-n="${n}" viewBox="0 0 40 40" style="--dc:${d.c};transform:translate(calc(-50% + ${side * 96}px),-50%)">${d.s}</svg>
+      <button class="node${open ? "" : " locked"}${n === P.level && !arrive ? " cur" : ""}${n === arrive ? " pending" : ""}${done && n !== P.level ? " done" : ""}${L.boss ? " boss" : ""}" data-n="${n}" ${open ? "" : "disabled"}>${L.boss ? "<small>BOSS</small>" : ""}${open ? n : "🔒"}</button></div>`;
   }
-  $("map").innerHTML = `<div class="maphead"><button class="icon-btn" id="mapBack">←</button><div class="h2">Journey</div><div class="mstars">★ ${Object.values(P.stars).reduce((a, b) => a + b, 0)}</div></div><div class="path">${h}</div>`;
+  $("map").innerHTML = `<div class="maphead"><button class="icon-btn" id="mapBack">←</button><div class="h2">Forest Path</div><div class="mstars">✦ ${P.light.toLocaleString()}</div></div><div class="path" id="path"><svg class="trail" id="trail"></svg>${h}</div>`;
   show("map");
   $("mapBack").onclick = homeScreen;
-  $("map").querySelectorAll(".node:not(.locked)").forEach(b => b.onclick = () => levelIntro(+b.dataset.n));
-  const c = $("map").querySelector(".node.cur"); if (c) c.scrollIntoView({ block: "center" });
+  $("map").querySelectorAll(".node:not(.locked)").forEach(b => b.onclick = () => { if (!busyMap) levelIntro(+b.dataset.n); });
+  drawTrail(arrive);
+  if (!from) { const c = $("map").querySelector(".node.cur"); if (c) c.scrollIntoView({ block: "center" }); return; }
+  // travel from the level just beaten to the next one
+  busyMap = true;
+  const path = $("path"), a = path.querySelector(`.node[data-n="${from}"]`), b = path.querySelector(`.node[data-n="${arrive}"]`);
+  a.scrollIntoView({ block: "center" });
+  const pos = el => { const p = path.getBoundingClientRect(), r = el.getBoundingClientRect(); return [r.left - p.left + r.width / 2, r.top - p.top + r.height / 2]; };
+  const w = document.createElement("div"); w.className = "wisp"; path.appendChild(w);
+  const [ax, ay] = pos(a), [bx, by] = pos(b);
+  w.style.left = ax + "px"; w.style.top = ay + "px";
+  await sleep(450);
+  w.style.transition = "left 1.5s ease-in-out, top 1.5s ease-in-out";
+  w.style.left = bx + "px"; w.style.top = by + "px";
+  b.scrollIntoView({ block: "center", behavior: "smooth" });
+  [0, 4, 7].forEach((k, i) => tone(392 * Math.pow(2, k / 12), .6, "sine", .06, i * .4));
+  const trailT = setInterval(() => { const r = w.getBoundingClientRect(); FX.burstXY(r.left + r.width / 2, r.top + r.height / 2, ["#D9FF6B", "#FFD447", "#FFFFFF"], 3, false); }, 90);
+  await sleep(1550);
+  clearInterval(trailT);
+  b.classList.remove("pending"); b.classList.add("cur", "arrived");
+  const dec = path.querySelector(`.deco[data-n="${arrive}"]`); if (dec) dec.classList.add("lit");
+  drawTrail(0);
+  const r = b.getBoundingClientRect(); FX.burstXY(r.left + r.width / 2, r.top + r.height / 2, ["#7CFF6B", "#FFD447", "#FFFFFF"], 36, true);
+  [0, 4, 7, 12].forEach((k, i) => tone(523 * Math.pow(2, k / 12), .7, "triangle", .08, i * .08)); buzz(60);
+  w.remove();
+  await sleep(900);
+  busyMap = false;
+  if (!$("map").hidden) levelIntro(arrive);
+}
+let busyMap = false;
+// glowing trail through the passed levels; dim dashes ahead
+function drawTrail(arrive) {
+  const path = $("path"), svg = $("trail"); if (!path || !svg) return;
+  const p = path.getBoundingClientRect();
+  svg.setAttribute("width", p.width); svg.setAttribute("height", path.scrollHeight);
+  const nodes = [...path.querySelectorAll(".node")].map(el => { const r = el.getBoundingClientRect(); return { n: +el.dataset.n, x: r.left - p.left + r.width / 2, y: r.top - p.top + r.height / 2 }; }).sort((a, b) => a.n - b.n);
+  let d = "";
+  for (let i = 0; i + 1 < nodes.length; i++) {
+    const a = nodes[i], b = nodes[i + 1], lit = b.n <= P.level && b.n !== arrive;
+    d += `<path class="${lit ? "lit" : "dim"}" d="M${a.x} ${a.y} C${a.x} ${(a.y + b.y) / 2} ${b.x} ${(a.y + b.y) / 2} ${b.x} ${b.y}"/>`;
+  }
+  svg.innerHTML = d;
 }
 function levelIntro(n) {
-  const L = LEVELS[n - 1], st = P.stars[n] || 0;
+  const L = LEVELS[n - 1];
   $("over").innerHTML = `${L.boss ? `<div class="bossbadge">BOSS GROVE</div>` : ""}<div class="h2">Level ${n}</div>
     <div class="card goalcard"><div class="bigicon">${goalIcon(L.goal)}</div><div class="gbig">${LV.goalText(L.goal)}</div><div>in <b>${L.drops}</b> drops</div>${L.rise ? `<div class="warnline">▲ New rows rise every ${L.rise} drops</div>` : ""}</div>
-    ${st ? `<div class="stars">${starRow(st)}</div>` : ""}
-    <button class="btn lime big" id="goBtn">PLAY</button><button class="btn cyan" id="backBtn">LEVEL MAP</button>`;
+    <div class="stats">Power-ups: 💥 ${P.inv.row} &nbsp; ⚡ ${P.inv.col}</div>
+    <button class="btn lime big" id="goBtn">PLAY</button><button class="btn cyan" id="backBtn">FOREST PATH</button>`;
   show("over");
+  $("app").style.visibility = "hidden";
   $("goBtn").onclick = () => { sfx.tap(); newLevel(n); start(); };
-  $("backBtn").onclick = mapScreen;
+  $("backBtn").onclick = () => mapScreen();
 }
+
+// ---------- power-ups: Row Bomb (drops into a column, clears the row it lands on) and Column Zap ----------
+const POWERS = {
+  row: { icon: "💥", name: "Row Bomb", short: "Row", cost: 60, desc: "Drop it into any column. It blasts the whole row it lands on.", aim: "Tap a column to drop the <b>Row Bomb</b>. It clears the row it lands on." },
+  col: { icon: "⚡", name: "Column Zap", short: "Column", cost: 50, desc: "Zap any column completely clean.", aim: "Tap a column to <b>zap</b> it clean." }
+};
+function renderPowers() {
+  for (const k of ["row", "col"]) {
+    const el = $(k === "row" ? "pRow" : "pCol"), p = POWERS[k];
+    el.innerHTML = `${p.icon}<span>${p.short}</span><b>${P.inv[k]}</b>`;
+    el.classList.toggle("on", !!G && G.aim === k);
+  }
+}
+function aimPower(k) {
+  if (busy || !G) return;
+  if (P.inv[k] <= 0) { buzz(30); sfx.tap(); $("tip").innerHTML = `Out of ${POWERS[k].name}s. Buy more in the <b>Shop</b>.`; return; }
+  G.aim = G.aim === k ? null : k; sfx.tap();
+  document.body.classList.toggle("aiming", !!G.aim);
+  renderPowers();
+  if (G.aim) $("tip").innerHTML = POWERS[k].aim; else setTip();
+}
+$("pRow").onclick = () => aimPower("row");
+$("pCol").onclick = () => aimPower("col");
+function lineBeam(kind, i) {
+  const s = cellPx(), el = document.createElement("div"); el.className = "beam";
+  if (kind === "row") Object.assign(el.style, { left: 0, right: 0, top: (i * s + s * .2) + "px", height: s * .6 + "px" });
+  else Object.assign(el.style, { top: 0, bottom: 0, left: (i * s + s * .2) + "px", width: s * .6 + "px", background: "linear-gradient(180deg,#fff0,#fff,#fff0)", boxShadow: "0 0 30px #fff,0 0 60px #3FE0FF" });
+  $("fx").appendChild(el); setTimeout(() => el.remove(), 500);
+}
+async function usePower(col) {
+  if (busy) return;
+  const kind = G.aim; G.aim = null; document.body.classList.remove("aiming");
+  P.inv[kind]--; saveAll(); busy = true; renderPowers(); $("tip").innerHTML = "";
+  const s = cellPx();
+  let cells, line;
+  if (kind === "row") {
+    const land = E.landingRow(G.board, col);
+    line = land === ROWS - 1 ? ROWS - 1 : land < 0 ? 0 : land + 1;
+    const el = document.createElement("div"); el.className = "falling pbomb"; el.textContent = "💥";
+    el.style.left = col * s + "px"; el.style.top = -s + "px"; $("fx").appendChild(el);
+    const ms = 110 + 40 * (line + 1); el.style.transitionDuration = ms + "ms";
+    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = `translateY(${(line + 1) * s}px)`; }));
+    tone(300, .3, "sine", .06);
+    await sleep(ms); el.remove();
+    cells = [...Array(COLS).keys()].map(c => [line, c]);
+  } else { line = col; cells = [...Array(ROWS).keys()].map(r => [r, col]); tone(1200, .25, "sawtooth", .03); }
+  const res = E.blast(G.board, cells), cls = {};
+  for (const [r, c] of res.first.cleared) cls[r * COLS + c] = { c: "mout" };
+  render(G.board, cls); lineBeam(kind, line);
+  tone(90, .4, "triangle", .2); tone(60, .5, "sine", .2, .03); buzz(90); FX.shake(3);
+  for (const [r, c] of res.first.cleared) { const v = G.board[r][c]; FX.burst(r, c, v >= 1 && v <= 8 ? v : 7); }
+  if (res.first.cleared.length) floatText(kind === "row" ? line : Math.floor(ROWS / 2), kind === "row" ? Math.floor(COLS / 2) : col, "+" + res.first.cleared.length * 15);
+  await sleep(300);
+  render(res.first.afterClear);
+  const fcls = {}; let far = 0;
+  for (const mv of res.first.moves) { const dd = mv.to[0] - mv.from[0]; fcls[mv.to[0] * COLS + mv.to[1]] = { c: "fall", d: dd }; far = Math.max(far, dd); }
+  render(res.first.board, fcls);
+  if (far) await sleep(110 + 55 * far + 30);
+  await animSteps(res.steps, res.first.board.map(r => r.slice()));
+  G.board = res.board; G.score += res.score; G.light += res.light; G.stars += res.stars;
+  G.hi = Math.max(G.hi, E.highest(G.board));
+  if (G.mode === "level") { const g = LVL().goal; G.prog += LV.progress(g, res) + (g.t === "roots" ? res.first.roots : 0); }
+  render(G.board); renderHud(); saveGame();
+  busy = false; setTip();
+  if (G.mode === "level" && G.prog >= LVL().goal.c) levelEnd(true);
+}
+
+// ---------- shop ----------
+function shopScreen(back) {
+  $("help").innerHTML = `<div class="h2">Shop</div><div class="glight big">✦ ${P.light.toLocaleString()}</div>
+    ${["row", "col"].map(k => { const p = POWERS[k]; return `<div class="item"><div class="iicon">${p.icon}</div><div class="itxt"><b>${p.name}</b><span>${p.desc}</span><span class="own">You have ${P.inv[k]}</span></div>
+      <button class="btn ${P.light >= p.cost ? "gold" : "ghost"} buy" data-k="${k}">✦ ${p.cost}</button></div>`; }).join("")}
+    <div class="stats">Earn ✦ Light from merges, Rootstones,<br>and beating levels.</div>
+    <button class="btn cyan" id="sb">DONE</button>`;
+  show("help");
+  $("help").querySelectorAll(".buy").forEach(b => b.onclick = () => {
+    const k = b.dataset.k, p = POWERS[k];
+    if (P.light < p.cost) { buzz(30); b.classList.remove("nope"); void b.offsetWidth; b.classList.add("nope"); return; }
+    P.light -= p.cost; P.inv[k]++; saveAll();
+    [0, 4, 7].forEach((n, i) => tone(523 * Math.pow(2, n / 12), .3, "sine", .08, i * .06));
+    const r = b.getBoundingClientRect(); FX.burstXY(r.left + r.width / 2, r.top + r.height / 2, ["#FFD447", "#FFFFFF"], 16, false);
+    shopScreen(back);
+  });
+  $("sb").onclick = back;
+}
+
 function levelEnd(win, why) {
   const n = G.n, L = LVL();
   let st = 0;
   if (win) {
-    st = LV.stars(G.left, L.drops);
-    G.light += st * 10 + (L.boss ? 50 : 0);
-    P.stars[n] = Math.max(P.stars[n] || 0, st); P.level = Math.max(P.level, Math.min(n + 1, LEVELS.length));
+    G.light += 20 + (L.boss ? 50 : 0);
+    P.stars[n] = 1; P.level = Math.max(P.level, Math.min(n + 1, LEVELS.length));
     sfx.win();
   } else sfx.over();
   P.light += G.light; P.games++; saveAll(); save("gg_game", null);
   const g = L.goal;
   $("over").innerHTML = win
-    ? `<div class="h2">${L.boss ? "Boss Grove Cleared!" : "Level Complete!"}</div><div class="stars">${starRow(st, true)}</div>
+    ? `<div class="h2">${L.boss ? "Boss Grove Cleared!" : "Level Complete!"}</div>
        <div class="stats">Score <span class="g">${G.score.toLocaleString()}</span> &nbsp;·&nbsp; Drops left <span class="g">${G.left}</span><br>Light earned <span class="g">✦ ${G.light.toLocaleString()}</span></div>
-       ${Grove.canRestore() ? `<button class="btn gold pulse" id="grBtn">✦ RESTORE THE GROVE</button>` : ""}${n < LEVELS.length ? `<button class="btn lime big" id="nextBtn">NEXT LEVEL</button>` : ""}<button class="btn cyan" id="mapB">LEVEL MAP</button>`
+       ${n < LEVELS.length ? `<button class="btn lime big" id="nextBtn">CONTINUE ▲</button>` : `<div class="gdone">You reached the end of the forest path!</div>`}<div class="row"><button class="btn gold" id="shopB">SHOP</button><button class="btn cyan" id="mapB">FOREST PATH</button></div>`
     : `<div class="h2">So close!</div><div class="subtitle">${why === "drops" ? "OUT OF DROPS" : "THE GROVE FILLED UP"}</div>
        <div class="card goalcard"><div class="bigicon">${goalIcon(g)}</div><div class="gbig">${Math.min(G.prog, g.c).toLocaleString()} / ${g.c.toLocaleString()}</div><div>${LV.goalText(g)}</div></div>
        <div class="stats">Light earned <span class="g">✦ ${G.light.toLocaleString()}</span></div>
        <button class="btn lime big" id="retryBtn">TRY AGAIN</button><button class="btn cyan" id="mapB">LEVEL MAP</button>`;
   show("over");
-  if ($("grBtn")) $("grBtn").onclick = homeScreen;
-  if ($("nextBtn")) $("nextBtn").onclick = () => levelIntro(n + 1);
+  if ($("nextBtn")) $("nextBtn").onclick = () => mapScreen(n);
+  if ($("shopB")) $("shopB").onclick = () => shopScreen(win && n < LEVELS.length ? () => mapScreen(n) : homeScreen);
   if ($("retryBtn")) $("retryBtn").onclick = () => { newLevel(n); start(); };
   $("mapB").onclick = mapScreen;
   G = null;
@@ -372,11 +534,11 @@ function gameOver() {
     ${newBest ? `<div class="newbest">NEW BEST!</div>` : ""}
     <div class="score" style="font-size:48px">${G.score.toLocaleString()}</div>
     <div class="stats">Light earned <span class="g">✦ ${G.light.toLocaleString()}</span><br>Biggest gem: <span class="g">${GEMS[G.hi].name}</span> &nbsp;·&nbsp; Best chain: <span class="g">×${G.bestChain || 1}</span><br>Gems dropped: <span class="g">${G.drops}</span></div>
-    ${Grove.canRestore() ? `<button class="btn gold pulse" id="grBtn">✦ RESTORE THE GROVE</button>` : ""}<button class="btn lime" id="againBtn">PLAY AGAIN</button><button class="btn cyan" id="ohome">HOME</button>`;
+    <button class="btn lime" id="againBtn">PLAY AGAIN</button><button class="btn gold" id="shopB">SHOP</button><button class="btn cyan" id="ohome">HOME</button>`;
   show("over");
   $("againBtn").onclick = () => { newGame(); start(); };
   $("ohome").onclick = homeScreen;
-  if ($("grBtn")) $("grBtn").onclick = homeScreen;
+  $("shopB").onclick = () => shopScreen(homeScreen);
   G = null;
 }
 function start() { if (!G.mode) G.mode = "endless"; if (G.mode === "endless" && G.until == null) G.until = riseEvery(G.drops); show(null); render(G.board); renderHud(); setTip(); saveGame(); }
