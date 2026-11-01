@@ -6,6 +6,7 @@
 <meta name="theme-color" content="#0B1026">
 <title>Glowstone Grove</title>
 <link rel="stylesheet" href="style.css">
+<link rel="stylesheet" href="m3.css">
 </head>
 <body>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs id="defs"></defs></svg>
@@ -13,27 +14,25 @@
 <div id="app">
   <header id="hud">
     <button id="pauseBtn" class="icon-btn" aria-label="Pause">❚❚</button>
-    <div class="hud-mid"><div class="mode" id="modeLbl">ENDLESS GROVE</div><div id="score" class="score">0</div></div>
-    <div class="hud-right" id="hudR"></div>
+    <div class="hud-mid"><div class="mode" id="modeLbl">LEVEL 1</div><div id="score" class="score">0</div></div>
+    <div id="timer" class="timer"><span>TIME</span><b>0</b></div>
   </header>
-  <div id="goal" hidden></div>
-  <div id="nextRow"><span class="next-label">NEXT</span><div id="next1" class="next big"></div><div id="next2" class="next small"></div><div id="rise" class="rise-pill"></div></div>
-  <div id="boardWrap"><div id="board"></div><div id="cols"></div><div id="fx"></div></div>
+  <div id="goals"></div>
+  <div id="boardWrap"><div id="board"></div><div id="fx"></div></div>
+  <div id="powers"><button id="pBomb" class="pwr"></button><button id="pHour" class="pwr"></button></div>
   <div id="tip"></div>
 </div>
 
 <div id="home" class="screen"></div>
+<div id="intro" class="screen dim" hidden></div>
 <div id="pause" class="screen dim" hidden></div>
 <div id="over" class="screen dim" hidden></div>
 <div id="help" class="screen" hidden></div>
-<div id="map" class="screen" hidden></div>
-<div id="hold" hidden></div>
+<div id="shop" class="screen" hidden></div>
 
-<script src="engine.js"></script>
-<script src="levels.js"></script>
-<script src="levels-data.js"></script>
-<script src="grove.js"></script>
-<script src="app.js"></script>
+<script src="m3engine.js"></script>
+<script src="m3levels.js"></script>
+<script src="m3app.js"></script>
 <script src="fx.js"></script>
 </body>
 </html>
