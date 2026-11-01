@@ -1,3 +1,6 @@
 android/build/
 *.jks
 node_modules/
+*.png
+!android/res/**/*.png
+!store/*.png

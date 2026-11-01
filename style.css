@@ -243,3 +243,14 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 .deco.lit{filter:drop-shadow(0 0 7px var(--dc)) drop-shadow(0 0 14px var(--dc));animation:glowP 2.8s ease-in-out infinite;}
 .deco:not(.lit){filter:grayscale(1) brightness(.3);}
 .wisp{position:absolute;z-index:3;width:26px;height:26px;margin:-13px 0 0 -13px;border-radius:50%;background:radial-gradient(circle,#fff 0%,#D9FF6B 40%,#D9FF6B00 72%);box-shadow:0 0 22px #D9FF6B,0 0 40px #FFD447;pointer-events:none;}
+
+/* v0.8.1: several shades darker, clearer power-up buttons */
+#boardWrap{background:#060920e6;border-color:#232a60;}
+.screen{background:radial-gradient(ellipse at 50% 20%,#141b48cc 0%,#03050fb0 70%);}
+.screen.dim{background:#03050fee;}
+.maphead{background:#03050f;box-shadow:0 6px 16px #03050f;}
+#powers{gap:10px;}
+.pwr{border-color:var(--gold);font-size:22px;padding:6px 12px;}
+.pwr span{font:700 15px Fredoka;letter-spacing:.03em;}
+.pwr.hint{animation:gpulse2 1.2s ease-in-out infinite;}
+@keyframes gpulse2{50%{box-shadow:0 0 22px #FFD447;}}

@@ -105,6 +105,7 @@ function render(board, cls) {
   for (const k in cls) if (cls[k].d) { const el = $("board").children[k].firstChild; if (el) { el.style.setProperty("--d", cls[k].d); el.style.setProperty("--t", (110 + 55 * cls[k].d) + "ms"); } }
 }
 function renderHud() {
+  renderPowers();
   $("score").textContent = G.score.toLocaleString();
   const lv = G.mode === "level";
   $("modeLbl").textContent = lv ? (LVL().boss ? "BOSS GROVE " : "LEVEL ") + G.n : "ENDLESS GROVE";
@@ -120,7 +121,6 @@ function renderHud() {
   const rs = $("rise"), danger = G.until <= 2 && G.board[0].some(v => v);
   rs.innerHTML = `<span>▲ NEW ROW</span><b>${G.until}</b>`; rs.className = "rise-pill" + (G.until <= 2 ? " warn" : "") + (danger ? " danger" : "");
   document.body.classList.toggle("nums", S.nums);
-  renderPowers();
 }
 function cellCenter(r, c) { const s = cellPx(); return [c * s + s / 2, r * s + s / 2]; }
 function floatText(r, c, txt) {
@@ -261,6 +261,7 @@ function showHold(r, c) {
   el.hidden = false; buzz(10);
 }
 function setTip() {
+  if (G && !P.pwHint && P.tutorial && !busy) { $("tip").innerHTML = "<b>New!</b> Tap <b>💥 Row Bomb</b> or <b>⚡ Column Zap</b> below, then tap a column."; return; }
   const t = $("tip"), old = document.querySelector(".hand");
   if (old) old.remove();
   const hand = (c, r) => { const s = cellPx(), hnd = document.createElement("div"); hnd.className = "hand"; hnd.textContent = "👇"; hnd.style.left = (c * s + s / 2 - 19) + "px"; hnd.style.top = (r * s) + "px"; $("fx").appendChild(hnd); };
@@ -424,14 +425,16 @@ const POWERS = {
 function renderPowers() {
   for (const k of ["row", "col"]) {
     const el = $(k === "row" ? "pRow" : "pCol"), p = POWERS[k];
-    el.innerHTML = `${p.icon}<span>${p.short}</span><b>${P.inv[k]}</b>`;
+    el.innerHTML = `${p.icon}<span>${p.name.toUpperCase()}</span><b>${P.inv[k]}</b>`;
     el.classList.toggle("on", !!G && G.aim === k);
+    el.classList.toggle("hint", !P.pwHint);
   }
 }
 function aimPower(k) {
   if (busy || !G) return;
   if (P.inv[k] <= 0) { buzz(30); sfx.tap(); $("tip").innerHTML = `Out of ${POWERS[k].name}s. Buy more in the <b>Shop</b>.`; return; }
   G.aim = G.aim === k ? null : k; sfx.tap();
+  if (!P.pwHint) { P.pwHint = true; saveAll(); }
   document.body.classList.toggle("aiming", !!G.aim);
   renderPowers();
   if (G.aim) $("tip").innerHTML = POWERS[k].aim; else setTip();
@@ -487,7 +490,7 @@ function shopScreen(back) {
   $("help").innerHTML = `<div class="h2">Shop</div><div class="glight big">✦ ${P.light.toLocaleString()}</div>
     ${["row", "col"].map(k => { const p = POWERS[k]; return `<div class="item"><div class="iicon">${p.icon}</div><div class="itxt"><b>${p.name}</b><span>${p.desc}</span><span class="own">You have ${P.inv[k]}</span></div>
       <button class="btn ${P.light >= p.cost ? "gold" : "ghost"} buy" data-k="${k}">✦ ${p.cost}</button></div>`; }).join("")}
-    <div class="stats">Earn ✦ Light from merges, Rootstones,<br>and beating levels.</div>
+    <div class="stats">Use them during any game with the<br><b class="g">💥 ROW BOMB</b> and <b class="g">⚡ COLUMN ZAP</b><br>buttons under the board.</div>
     <button class="btn cyan" id="sb">DONE</button>`;
   show("help");
   $("help").querySelectorAll(".buy").forEach(b => b.onclick = () => {

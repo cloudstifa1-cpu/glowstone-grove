@@ -34,18 +34,18 @@ const FX = (function () {
     still = document.createElement("canvas"); still.width = W * DPR; still.height = H * DPR;
     const x = still.getContext("2d"); x.scale(DPR, DPR);
     const sky = x.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#141d52"); sky.addColorStop(.45, "#080c20"); sky.addColorStop(1, "#04060f");
+    sky.addColorStop(0, "#090d26"); sky.addColorStop(.45, "#03050f"); sky.addColorStop(1, "#010205");
     x.fillStyle = sky; x.fillRect(0, 0, W, H);
     // moon glow
     const mx = W * .8, my = H * .09, mg = x.createRadialGradient(mx, my, 0, mx, my, W * .35);
-    mg.addColorStop(0, "#EEF3FF55"); mg.addColorStop(.12, "#EEF3FF22"); mg.addColorStop(1, "#EEF3FF00");
+    mg.addColorStop(0, "#EEF3FF33"); mg.addColorStop(.12, "#EEF3FF11"); mg.addColorStop(1, "#EEF3FF00");
     x.fillStyle = mg; x.fillRect(0, 0, W, H * .6);
-    x.fillStyle = "#EEF3FFcc"; x.beginPath(); x.arc(mx, my, Math.max(10, W * .035), 0, 7); x.fill();
+    x.fillStyle = "#EEF3FF99"; x.beginPath(); x.arc(mx, my, Math.max(10, W * .035), 0, 7); x.fill();
     // fixed dim stars
     for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(238,243,255,${rand(.15, .55)})`; x.fillRect(rand(0, W), rand(0, H * .55), 1.5, 1.5); }
     // two rows of tree silhouettes (back lighter, front darker)
-    let px = -20; while (px < W + 40) { const h = rand(H * .16, H * .26); tree(px, x, H + 4, h, h * .55, "#1a2459"); px += rand(26, 48); }
-    px = -10; while (px < W + 40) { const h = rand(H * .1, H * .17); tree(px, x, H + 6, h, h * .6, "#0f1638"); px += rand(30, 60); }
+    let px = -20; while (px < W + 40) { const h = rand(H * .16, H * .26); tree(px, x, H + 4, h, h * .55, "#111838"); px += rand(26, 48); }
+    px = -10; while (px < W + 40) { const h = rand(H * .1, H * .17); tree(px, x, H + 6, h, h * .6, "#090d22"); px += rand(30, 60); }
   }
   function resize() {
     W = innerWidth; H = innerHeight;
