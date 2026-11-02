@@ -275,3 +275,8 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 .pwr{min-height:44px;padding:5px 10px;gap:5px;}
 .pwr span{white-space:nowrap;font-size:14px;}
 #tip{bottom:0;}
+
+/* v0.8.3: glow baked into each gem picture (fast on low-memory phones) */
+.gem::before{content:none;animation:none;}
+.gi{position:absolute;inset:-32%;background:center/contain no-repeat;pointer-events:none;}
+.g8 .gi{animation:shimmer 1.2s linear infinite;}

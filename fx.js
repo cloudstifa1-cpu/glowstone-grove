@@ -1,7 +1,7 @@
 // Glowstone Grove — Phase 3: living forest background, merge sparkles, screen shake, music, splash
 // Kept light for 2 GB phones: low frame rate background, pre-drawn glow sprites, everything stops when the app is hidden.
 const FX = (function () {
-  const DPR = Math.min(window.devicePixelRatio || 1, 1.5);
+  const DPR = 1; // soft glows look the same at low resolution and cost far less
   const hidden = () => document.hidden || FX.paused;
 
   // ---------- glow sprite (drawn once per color, then stamped) ----------
@@ -58,7 +58,7 @@ const FX = (function () {
   let lastBg = 0;
   function frame(t, force) {
     if (!force) requestAnimationFrame(frame);
-    if (!force && (hidden() || t - lastBg < 33)) return; // about 30 fps is plenty for a calm background
+    if (!force && (hidden() || t - lastBg < 45)) return; // about 22 fps is plenty for a calm background
     const dt = Math.min((t - lastBg) / 16.7, 3); lastBg = t;
     bx.drawImage(still, 0, 0, W, H);
     const sec = t / 1000;
@@ -88,12 +88,12 @@ const FX = (function () {
       const a = Math.random() * 6.283, v = (big ? rand(3, 9) : rand(1.5, 4.5));
       parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.2, life: 1, d: rand(.018, .032), r: rand(5, big ? 13 : 10), c: colors[i % colors.length] });
     }
-    if (parts.length > 220) parts.splice(0, parts.length - 220);
+    if (parts.length > 140) parts.splice(0, parts.length - 140);
     if (!running) { running = true; requestAnimationFrame(tick); }
   }
   function burstXY(x, y, colors, n, big) {
     for (let i = 0; i < n; i++) { const a = Math.random() * 6.283, v = big ? rand(3, 9) : rand(1.5, 4.5); parts.push({ x, y, vx: Math.cos(a) * v, vy: Math.sin(a) * v - 1.2, life: 1, d: rand(.014, .026), r: rand(5, 13), c: colors[i % colors.length] }); }
-    if (parts.length > 220) parts.splice(0, parts.length - 220);
+    if (parts.length > 140) parts.splice(0, parts.length - 140);
     if (!running) { running = true; requestAnimationFrame(tick); }
   }
   function tick() {

@@ -29,8 +29,26 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
   for (let i = 1; i <= 9; i++) d += `<symbol id="s${i}" viewBox="0 0 100 100"><g fill="url(#g${i})">${shapes[i]}</g></symbol>`;
   $("defs").innerHTML = d;
 })();
+// Bake each gem's shape AND its colored glow into one picture, once, at startup.
+// The phone then just stamps pictures instead of recalculating dozens of blurs every frame.
+(function bakeGems() {
+  const SZ = 200, root = document.documentElement.style;
+  for (let i = 1; i <= 9; i++) {
+    const sym = document.getElementById("s" + i), grad = document.getElementById("g" + i);
+    if (!sym || !grad) continue;
+    const shape = sym.firstElementChild.innerHTML, col = i === 8 ? "#FF5FC8" : i === 9 ? null : GEMS[i].color;
+    const defs = grad.outerHTML + (col ? `<radialGradient id="h"><stop offset="0" stop-color="${col}" stop-opacity="1"/><stop offset=".5" stop-color="${col}" stop-opacity=".72"/><stop offset=".84" stop-color="${col}" stop-opacity="0"/></radialGradient><filter id="f" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter><filter id="f2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="12"/></filter>` : "");
+    const glow = col ? `<circle cx="50" cy="50" r="100" fill="url(#h)"/><g fill="${col}" stroke="${col}" stroke-width="8" filter="url(#f2)">${shape}</g><g fill="${col}" stroke="${col}" filter="url(#f)">${shape}</g>` : "";
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SZ}" height="${SZ}" viewBox="-50 -50 200 200"><defs>${defs}</defs>${glow}<g fill="url(#g${i})">${shape}</g></svg>`;
+    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    root.setProperty("--gi" + i, `url("${url}")`);
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = SZ; c.getContext("2d").drawImage(img, 0, 0, SZ, SZ); root.setProperty("--gi" + i, `url("${c.toDataURL()}")`); } catch (e) {} };
+    img.src = url;
+  }
+})();
 function gemHTML(v, cls) {
-  return `<div class="gem g${v}${cls ? " " + cls : ""}" style="--c:${v === 8 ? "#FF5FC8" : GEMS[v].color}"><svg viewBox="0 0 100 100"><use href="#s${v}"/></svg><b class="num">${v}</b></div>`;
+  return `<div class="gem g${v}${cls ? " " + cls : ""}"><i class="gi" style="background-image:var(--gi${v})"></i><b class="num">${v}</b></div>`;
 }
 
 // ---------- saving ----------
