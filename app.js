@@ -37,8 +37,8 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     const sym = document.getElementById("s" + i), grad = document.getElementById("g" + i);
     if (!sym || !grad) continue;
     const shape = sym.firstElementChild.innerHTML, col = i === 8 ? "#FF5FC8" : i === 9 ? null : GEMS[i].color;
-    const defs = grad.outerHTML + (col ? `<radialGradient id="h"><stop offset="0" stop-color="${col}" stop-opacity="1"/><stop offset=".5" stop-color="${col}" stop-opacity=".72"/><stop offset=".84" stop-color="${col}" stop-opacity="0"/></radialGradient><filter id="f" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter><filter id="f2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="12"/></filter>` : "");
-    const glow = col ? `<circle cx="50" cy="50" r="100" fill="url(#h)"/><g fill="${col}" stroke="${col}" stroke-width="8" filter="url(#f2)">${shape}</g><g fill="${col}" stroke="${col}" filter="url(#f)">${shape}</g>` : "";
+    const defs = grad.outerHTML + (col ? `<radialGradient id="h"><stop offset="0" stop-color="${col}" stop-opacity=".86"/><stop offset=".5" stop-color="${col}" stop-opacity=".6"/><stop offset=".84" stop-color="${col}" stop-opacity="0"/></radialGradient><filter id="f" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="5"/></filter><filter id="f2" x="-80%" y="-80%" width="260%" height="260%"><feGaussianBlur stdDeviation="12"/></filter>` : "");
+    const glow = col ? `<circle cx="50" cy="50" r="100" fill="url(#h)"/><g fill="${col}" stroke="${col}" stroke-width="8" filter="url(#f2)" opacity=".8">${shape}</g><g fill="${col}" stroke="${col}" filter="url(#f)" opacity=".85">${shape}</g>` : "";
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SZ}" height="${SZ}" viewBox="-50 -50 200 200"><defs>${defs}</defs>${glow}<g fill="url(#g${i})">${shape}</g></svg>`;
     const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
     root.setProperty("--gi" + i, `url("${url}")`);
@@ -47,8 +47,21 @@ const sleep = ms => new Promise(r => setTimeout(r, ms));
     img.src = url;
   }
 })();
+(function bakeCreatures() {
+  const SZ = 200, root = document.documentElement.style;
+  BIOMES.forEach((B, t) => [[20 + t, B.art(false), B.color], [30 + t, bossArt(t), "#FF5A5F"]].forEach(([key, inner, col]) => {
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${SZ}" height="${SZ}" viewBox="-25 -25 150 150"><defs><radialGradient id="h"><stop offset="0" stop-color="${col}" stop-opacity=".7"/><stop offset=".55" stop-color="${col}" stop-opacity=".3"/><stop offset=".85" stop-color="${col}" stop-opacity="0"/></radialGradient><filter id="f" x="-60%" y="-60%" width="220%" height="220%"><feGaussianBlur stdDeviation="6"/></filter></defs><circle cx="50" cy="50" r="74" fill="url(#h)"/><g filter="url(#f)" opacity=".8">${inner}</g>${inner}</svg>`;
+    const url = "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+    root.setProperty("--gi" + key, `url("${url}")`);
+    const img = new Image();
+    img.onload = () => { try { const c = document.createElement("canvas"); c.width = c.height = SZ; c.getContext("2d").drawImage(img, 0, 0, SZ, SZ); root.setProperty("--gi" + key, `url("${c.toDataURL()}")`); } catch (e) {} };
+    img.src = url;
+  }));
+})();
+// 1-8 gems, 9 Rootstone, 20+ creatures, 30+/40+ boss parts (1 or 2 hits left)
 function gemHTML(v, cls) {
-  return `<div class="gem g${v}${cls ? " " + cls : ""}"><i class="gi" style="background-image:var(--gi${v})"></i><b class="num">${v}</b></div>`;
+  const art = v >= 40 ? v - 10 : v, hp = v >= 30 && v < 50 ? `<i class="hp">${v >= 40 ? "●●" : "●"}</i>` : "";
+  return `<div class="gem g${art}${v >= 20 ? " crit" : ""}${v >= 30 ? " bosspart" : ""}${cls ? " " + cls : ""}"><i class="gi" style="background-image:var(--gi${art})"></i>${v <= 8 ? `<b class="num">${v}</b>` : ""}${hp}</div>`;
 }
 
 // ---------- saving ----------
@@ -74,6 +87,7 @@ const PENTA = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24, 26, 28];
 const note = i => 392 * Math.pow(2, PENTA[Math.min(i, PENTA.length - 1)] / 12);
 function buzz(ms) { if (!S.buzz) return; try { if (window.Android && Android.vibrate) Android.vibrate(ms); else if (navigator.vibrate) navigator.vibrate(ms); } catch (e) {} }
 const sfx = {
+  snatch(p) { if (p === "stone") { tone(200, .3, "square", .05); tone(140, .4, "square", .05, .1); } else { tone(700, .08, "sawtooth", .05); tone(350, .22, "sawtooth", .05, .06); } buzz(50); },
   drop() { tone(196, .12, "sine", .08); buzz(8); },
   merge(chain, level) { const f = note(chain + level - 1); tone(f, .7, "sine", .13); tone(f * 2, .5, "triangle", .05, .02); tone(f * 3.01, .25, "sine", .03, .01); buzz(14 + chain * 10); },
   win() { [0, 2, 4, 7, 9].forEach((n, i) => tone(note(n + 2), .45, "triangle", .1, i * .09)); [7, 9, 12].forEach(n => tone(note(n), 1.4, "sine", .07, .55)); buzz(180); },
@@ -87,20 +101,44 @@ const sfx = {
 // ---------- game state ----------
 let G = null, busy = false;
 function newGame() {
-  G = { board: E.emptyBoard(), next: [E.spawnGem(1), E.spawnGem(1)], score: 0, light: 0, hi: 1, drops: 0, bestChain: 0, stars: 0, until: riseEvery(0), mode: "endless" };
+  G = { board: E.emptyBoard(), next: [E.spawnGem(1), E.spawnGem(1)], score: 0, light: 0, hi: 1, drops: 0, bestChain: 0, stars: 0, until: riseEvery(0), mode: "endless", grabIn: 6 };
+  themeTo(BIOMES[0]);
   // first game: start with an easy setup so the first merge happens fast
   if (!P.tutorial) { G.board[6][1] = 1; G.board[6][3] = 1; G.next = [1, 2]; }
 }
-const LVL = () => LEVELS[G.n - 1];
+// Each level gets its area's creature (Rootstones become creatures) and every 30th level is the area boss
+const BOSS_DROPS = [65, 70, 75, 80, 115, 70, 110, 80, 75, 85]; // tuned by tools/bosssim.js
+const LCACHE = {};
+const themeTo = B => { if (typeof FX !== "undefined") FX.theme(B); else setTimeout(() => themeTo(B), 50); };
+function levelData(n) {
+  if (LCACHE[n]) return LCACHE[n];
+  const base = LEVELS[n - 1], t = biomeOf(n), B = BIOMES[t], crit = 20 + t;
+  let L;
+  if (isAreaBoss(n)) {
+    const rnd = LV.rng(n * 7919 + 13); let start;
+    for (;;) { start = E.emptyBoard(); start[ROWS - 1] = Array(COLS).fill(40 + t); for (let r = ROWS - 3; r < ROWS - 1; r++) for (let c = 0; c < COLS; c++) start[r][c] = 1 + Math.floor(rnd() * 3); if (!findGroups(start).length) break; }
+    L = { n, boss: true, areaBoss: true, top: 4, goal: { t: "boss", c: COLS, name: B.boss, icon: 40 + t }, start, rise: 0, rpr: 0, drops: BOSS_DROPS[t] };
+  } else {
+    const start = base.start.map(r => r.map(v => v === ROOT ? crit : v));
+    if (n > 3 && !start.some(r => r.includes(crit))) { const c = Math.floor(LV.rng(n * 31)() * COLS); if (start[ROWS - 1][c]) start[ROWS - 1][c] = crit; }
+    const has = start.some(r => r.includes(crit)) || base.rpr > 0;
+    const goal = base.goal.t === "roots" ? Object.assign({}, base.goal, { crit: B.crits, icon: crit }) : base.goal;
+    L = Object.assign({}, base, { start, goal, drops: has ? Math.ceil(base.drops * 1.12) : base.drops });
+  }
+  L.t = t; L.every = E.POWER[t] === "stone" ? (L.areaBoss ? 7 : 8) : (L.areaBoss ? 3 : 5);
+  return (LCACHE[n] = L);
+}
+const LVL = () => levelData(G.n);
+const grabEvery = () => G.mode === "level" ? LVL().every : 6;
 function newLevel(n) {
-  const L = LEVELS[n - 1];
+  const L = levelData(n); themeTo(BIOMES[L.t]);
   G = { mode: "level", n, board: L.start.map(r => r.slice()), next: [LV.spawnFor(L.top, Math.random), LV.spawnFor(L.top, Math.random)],
-    score: 0, light: 0, hi: E.highest(L.start), drops: 0, bestChain: 0, stars: 0, until: L.rise || null, left: L.drops, prog: 0 };
+    score: 0, light: 0, hi: E.highest(L.start), drops: 0, bestChain: 0, stars: 0, until: L.rise || null, left: L.drops, prog: 0, grabIn: L.every };
   if (n === 1) G.next = [1, 1];
 }
 function nextGem() { return G.mode === "level" ? LV.spawnFor(LVL().top, Math.random) : E.spawnGem(G.hi); }
 function saveGame() { save("gg_game", G && !E.isFull(G.board) ? G : null); }
-const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow, blast };
+const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow, blast, creatureTurn, hasCreature, isCreature, POWER };
 
 // ---------- layout ----------
 // Make the board as big as the screen allows: start from the width limit and shrink until
@@ -119,7 +157,8 @@ function render(board, cls) {
   let h = "";
   for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
     const v = board[r][c], k = r * COLS + c;
-    h += `<div class="cell">${v ? gemHTML(v, cls[k] && cls[k].c) : ""}</div>`;
+    const rest = v >= 20 && G && G.grabIn === 1 ? "restless" : "";
+    h += `<div class="cell">${v ? gemHTML(v, [cls[k] && cls[k].c, rest].filter(Boolean).join(" ")) : ""}</div>`;
   }
   $("board").innerHTML = h;
   // apply fall distances
@@ -129,7 +168,7 @@ function renderHud() {
   renderPowers();
   $("score").textContent = G.score.toLocaleString();
   const lv = G.mode === "level";
-  $("modeLbl").textContent = lv ? (LVL().boss ? "BOSS GROVE " : "LEVEL ") + G.n : "ENDLESS GROVE";
+  $("modeLbl").textContent = lv ? (LVL().areaBoss ? "BOSS · LEVEL " : LVL().boss ? "CHALLENGE " : "LEVEL ") + G.n : "ENDLESS GROVE";
   $("modeLbl").classList.toggle("boss", lv && LVL().boss);
   $("hudR").innerHTML = lv ? `<div class="drops${G.left <= 5 ? " low" : ""}"><span>DROPS</span><b>${G.left}</b></div>`
     : `<div class="best">BEST ${Math.max(P.best, G.score).toLocaleString()}</div><div class="light">✦ ${(P.light + G.light).toLocaleString()}</div>`;
@@ -167,6 +206,10 @@ async function animSteps(steps, cur) {
     for (const m of st.merges) { for (const [r, c] of m.cells) cls[r * COLS + c] = { c: "mout" }; cls[m.target[0] * COLS + m.target[1]] = { c: "mtarget" }; }
     for (const [r, c] of st.roots) cls[r * COLS + c] = { c: "mout" };
     if (st.roots.length) sfx.crumble();
+    for (const [r, c] of st.hurt || []) cls[r * COLS + c] = { c: "hurt" };
+    for (const [r, c] of st.boss || []) { cls[r * COLS + c] = { c: "mout" }; FX.burst(r, c, 6, true); }
+    if ((st.hurt || []).length || (st.boss || []).length) { tone(110, .25, "square", .07); tone(80, .35, "triangle", .1, .05); FX.shake(2); buzz(60); }
+    if ((st.boss || []).length) callout("BOSS HIT!");
     render(cur, cls);
     await sleep(240);
     // 2) the new brighter gem pops in
@@ -226,6 +269,7 @@ async function dropInto(col) {
   if (G.mode === "level") { G.left--; G.prog += LV.progress(LVL().goal, res); }
   render(G.board); renderHud();
   if (G.mode === "level" && G.prog >= LVL().goal.c) { busy = false; levelEnd(true); return; }
+  if (await creatureMaybe() && G.mode === "level" && G.prog >= LVL().goal.c) { busy = false; levelEnd(true); return; }
   if (E.isFull(G.board)) { busy = false; G.mode === "level" ? levelEnd(false, "full") : gameOver(); return; }
   if (G.until != null && G.until <= 0 && !(await riseRow())) { busy = false; G.mode === "level" ? levelEnd(false, "full") : gameOver(); return; }
   if (G.mode === "level" && G.prog >= LVL().goal.c) { busy = false; levelEnd(true); return; }
@@ -234,9 +278,45 @@ async function dropInto(col) {
   busy = false; setTip();
 }
 
+// A creature's turn: it reaches out and grabs a gem next to it (or turns one to stone)
+function tendril(fr, fc, tr, tc, color) {
+  const s = cellPx(), x1 = fc * s + s / 2, y1 = fr * s + s / 2, x2 = tc * s + s / 2, y2 = tr * s + s / 2;
+  const el = document.createElement("div"); el.className = "tendril";
+  Object.assign(el.style, { left: x1 + "px", top: y1 + "px", width: Math.hypot(x2 - x1, y2 - y1) + "px", transform: `rotate(${Math.atan2(y2 - y1, x2 - x1)}rad)`, "--tc": color });
+  $("fx").appendChild(el); setTimeout(() => el.remove(), 600);
+}
+async function creatureMaybe() {
+  if (!E.hasCreature(G.board)) { G.grabIn = grabEvery(); return false; }
+  G.grabIn = (G.grabIn || grabEvery()) - 1;
+  if (G.grabIn > 0) { render(G.board); return false; }
+  G.grabIn = grabEvery();
+  const res = E.creatureTurn(G.board); if (!res) return false;
+  const f = res.first, s = cellPx();
+  for (const a of f.acts) {
+    const [fr, fc] = a.from, [tr, tc] = a.to;
+    tendril(fr, fc, tr, tc, BIOMES[a.type].color);
+    const el = $("board").children[tr * COLS + tc].firstChild;
+    if (a.power === "stone") { if (el) el.classList.add("petrify"); floatText(tr, tc, "STONE!"); }
+    else { if (el) { el.style.transition = "transform .42s ease-in, opacity .42s"; el.style.transform = `translate(${(fc - tc) * s}px,${(fr - tr) * s}px) scale(.15)`; el.style.opacity = 0; } floatText(fr, fc, "GRAB!"); }
+  }
+  sfx.snatch(f.power);
+  await sleep(500);
+  render(f.afterClear);
+  const fcls = {}; let far = 0;
+  for (const mv of f.moves) { const d = mv.to[0] - mv.from[0]; fcls[mv.to[0] * COLS + mv.to[1]] = { c: "fall", d }; far = Math.max(far, d); }
+  render(f.board, fcls); if (far) await sleep(110 + 55 * far + 30);
+  await animSteps(res.steps, f.board.map(r => r.slice()));
+  G.board = res.board; G.score += res.score; G.light += res.light;
+  if (G.mode === "level") G.prog += LV.progress(LVL().goal, res);
+  render(G.board); renderHud();
+  return true;
+}
+
 // Endless pressure: a row of gems and Rootstones pushes up from the bottom
 async function riseRow() {
-  const r = E.rise(G.board, G.mode === "level" ? LVL().rpr : E.rootsPerRow(G.drops));
+  // in levels, the area's creature rises; in Endless, creatures from any area sometimes replace Rootstones
+  const kind = G.mode === "level" ? () => 20 + LVL().t : rnd => (G.drops >= 25 && rnd() < .3) ? 20 + Math.floor(rnd() * BIOMES.length) : ROOT;
+  const r = E.rise(G.board, G.mode === "level" ? LVL().rpr : E.rootsPerRow(G.drops), Math.random, kind);
   if (!r) return false;
   sfx.rise(); FX.shake(1);
   const cls = {};
@@ -301,7 +381,7 @@ function setTip() {
 
 // ---------- screens ----------
 function show(id) { if (G) { G.aim = null; document.body.classList.remove("aiming"); } for (const s of ["home", "pause", "over", "help", "map"]) $(s).hidden = s !== id; $("app").style.visibility = id && id !== "pause" && id !== "over" ? "hidden" : ""; }
-function goalIcon(g) { return g.t === "make" ? `<span class="chip">${gemHTML(g.l)}</span>` : g.t === "roots" ? `<span class="chip">${gemHTML(9)}</span>` : `<span class="gstar">★</span>`; }
+function goalIcon(g) { return g.t === "make" ? `<span class="chip">${gemHTML(g.l)}</span>` : g.t === "roots" || g.t === "boss" ? `<span class="chip">${gemHTML(g.icon || 9)}</span>` : `<span class="gstar">★</span>`; }
 const starRow = (n, big) => [1, 2, 3].map(i => `<span class="st${i <= n ? " on" : ""}${big ? " big" : ""}" style="animation-delay:${big ? i * 0.35 : 0}s">★</span>`).join("");
 function toggles() {
   const t = (k, label) => `<button class="toggle${S[k] ? " on" : ""}" data-t="${k}">${label}<i>${S[k] ? "ON" : "OFF"}</i></button>`;
@@ -344,6 +424,7 @@ function helpScreen() {
     <div class="chain">${ch}</div>
     <p>Three <b>Moons</b> make a <b>Star Heart</b>, which clears its whole row and column.</p>
     <p><b>Every few drops a new row rises</b> from the bottom with gray <b>Rootstones</b>. They can't merge; make a merge right next to one to break it. Watch the <b>▲ NEW ROW</b> counter.</p>
+    <p><b>Creatures</b> live in each area of the Forest Path. Every few drops one reaches out to <b>grab</b> a gem beside it (some grab two, some turn gems to stone). Break them with a merge right beside them. Each area ends with a <b>boss</b> across the bottom row.</p>
     <p><b>Power-ups:</b> 💥 <b>Row Bomb</b> drops into a column and blasts the row it lands on. ⚡ <b>Column Zap</b> clears a whole column. Using one doesn't cost a drop. Buy more with ✦ Light in the <b>Shop</b>.</p>
     <p>If a row rises while a gem sits in the <b>top row</b>, or every column is full, the game ends. <b>Hold your finger on a gem</b> to see what it becomes.</p></div>
     <button class="btn cyan" id="hb">BACK</button>`;
@@ -373,12 +454,13 @@ async function mapScreen(from) {
   const top = Math.min(LEVELS.length, P.level + 12), arrive = from ? from + 1 : 0;
   let h = "";
   for (let n = top; n >= 1; n--) {
-    const L = LEVELS[n - 1], open = n <= P.level, done = n < P.level || P.stars[n];
+    const L = levelData(n), open = n <= P.level, done = n < P.level || P.stars[n];
     const x = nodeX(n), side = x > 0 ? -1 : 1, d = DECOR[n % DECOR.length];
     const lit = open && n !== arrive;
     h += `<div class="node-row" style="transform:translateX(${x}px)">
       <svg class="deco${lit ? " lit" : ""}" data-n="${n}" viewBox="0 0 40 40" style="--dc:${d.c};transform:translate(calc(-50% + ${side * 96}px),-50%)">${d.s}</svg>
-      <button class="node${open ? "" : " locked"}${n === P.level && !arrive ? " cur" : ""}${n === arrive ? " pending" : ""}${done && n !== P.level ? " done" : ""}${L.boss ? " boss" : ""}" data-n="${n}" ${open ? "" : "disabled"}>${L.boss ? "<small>BOSS</small>" : ""}${open ? n : "🔒"}</button></div>`;
+      <button class="node${open ? "" : " locked"}${n === P.level && !arrive ? " cur" : ""}${n === arrive ? " pending" : ""}${done && n !== P.level ? " done" : ""}${L.areaBoss ? " boss" : ""}" data-n="${n}" ${open ? "" : "disabled"}>${L.areaBoss ? "<small>BOSS</small>" : L.boss ? "<small>★</small>" : ""}${open ? n : "🔒"}</button></div>`;
+    if ((n - 1) % 30 === 0) { const B = BIOMES[biomeOf(n)]; h += `<div class="areabanner" style="--ac:${B.color}"><span class="chip">${gemHTML(20 + biomeOf(n))}</span>${B.area.toUpperCase()}</div>`; }
   }
   $("map").innerHTML = `<div class="maphead"><button class="icon-btn" id="mapBack">←</button><div class="h2">Forest Path</div><div class="mstars">✦ ${P.light.toLocaleString()}</div></div><div class="path" id="path"><svg class="trail" id="trail"></svg>${h}</div>`;
   show("map");
@@ -427,12 +509,17 @@ function drawTrail(arrive) {
   svg.innerHTML = d;
 }
 function levelIntro(n) {
-  const L = LEVELS[n - 1];
-  $("over").innerHTML = `${L.boss ? `<div class="bossbadge">BOSS GROVE</div>` : ""}<div class="h2">Level ${n}</div>
-    <div class="card goalcard"><div class="bigicon">${goalIcon(L.goal)}</div><div class="gbig">${LV.goalText(L.goal)}</div><div>in <b>${L.drops}</b> drops</div>${L.rise ? `<div class="warnline">▲ New rows rise every ${L.rise} drops</div>` : ""}</div>
+  const L = levelData(n), B = BIOMES[L.t], pw = E.POWER[L.t];
+  const does = pw === "grab2" ? "grab <b>two gems</b>" : pw === "stone" ? "turn a gem next to them <b>to stone</b>" : "<b>grab a gem</b> next to them";
+  const hasCrit = L.start.some(r => r.some(v => v >= 20)) || L.rpr > 0;
+  const tip = L.areaBoss ? `<div class="card tipcard">${B.boss} fills the bottom row. Each part takes <b>2 hits</b>: make merges right beside it. It will ${does.replace("them", "it")} every <b>${L.every}</b> drops. <b>Row Bombs and Column Zaps can't hurt it!</b></div>`
+    : hasCrit ? `<div class="card tipcard crittip"><span class="chip">${gemHTML(20 + L.t)}</span><span><b>${B.crits}</b> ${does} every ${L.every} drops. Break them with a merge right beside them. Bombs and Zaps can't hurt them.</span></div>` : "";
+  $("over").innerHTML = `${(n - 1) % 30 === 0 ? `<div class="areaname" style="--ac:${B.color}">AREA ${L.t + 1} · ${B.area.toUpperCase()}</div>` : ""}${L.areaBoss ? `<div class="bossbadge">AREA BOSS</div><div class="bossname">${B.boss}</div>` : L.boss ? `<div class="bossbadge">CHALLENGE</div>` : ""}<div class="h2">Level ${n}</div>
+    <div class="card goalcard"><div class="bigicon">${goalIcon(L.goal)}</div><div class="gbig">${LV.goalText(L.goal)}</div><div>in <b>${L.drops}</b> drops</div>${L.rise ? `<div class="warnline">▲ New rows rise every ${L.rise} drops</div>` : ""}</div>${tip}
     <div class="stats">Power-ups: 💥 ${P.inv.row} &nbsp; ⚡ ${P.inv.col}</div>
     <button class="btn lime big" id="goBtn">PLAY</button><button class="btn cyan" id="backBtn">FOREST PATH</button>`;
   show("over");
+  themeTo(B);
   $("app").style.visibility = "hidden";
   $("goBtn").onclick = () => { sfx.tap(); newLevel(n); start(); };
   $("backBtn").onclick = () => mapScreen();
@@ -536,7 +623,7 @@ function levelEnd(win, why) {
   P.light += G.light; P.games++; saveAll(); save("gg_game", null);
   const g = L.goal;
   $("over").innerHTML = win
-    ? `<div class="h2">${L.boss ? "Boss Grove Cleared!" : "Level Complete!"}</div>
+    ? `<div class="h2">${L.areaBoss ? L.goal.name + " Defeated!" : L.boss ? "Challenge Cleared!" : "Level Complete!"}</div>
        <div class="stats">Score <span class="g">${G.score.toLocaleString()}</span> &nbsp;·&nbsp; Drops left <span class="g">${G.left}</span><br>Light earned <span class="g">✦ ${G.light.toLocaleString()}</span></div>
        ${n < LEVELS.length ? `<button class="btn lime big" id="nextBtn">CONTINUE ▲</button>` : `<div class="gdone">You reached the end of the forest path!</div>`}<div class="row"><button class="btn gold" id="shopB">SHOP</button><button class="btn cyan" id="mapB">FOREST PATH</button></div>`
     : `<div class="h2">So close!</div><div class="subtitle">${why === "drops" ? "OUT OF DROPS" : "THE GROVE FILLED UP"}</div>

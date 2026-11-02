@@ -1,6 +1,7 @@
 // Glowstone Grove — Phase 3: living forest background, merge sparkles, screen shake, music, splash
 // Kept light for 2 GB phones: low frame rate background, pre-drawn glow sprites, everything stops when the app is hidden.
 const FX = (function () {
+  let THEME = { sky: ["#090d26", "#03050f", "#010205"], trees: ["#111838", "#090d22"] };
   const DPR = 1; // soft glows look the same at low resolution and cost far less
   const hidden = () => document.hidden || FX.paused;
 
@@ -34,7 +35,7 @@ const FX = (function () {
     still = document.createElement("canvas"); still.width = W * DPR; still.height = H * DPR;
     const x = still.getContext("2d"); x.scale(DPR, DPR);
     const sky = x.createLinearGradient(0, 0, 0, H);
-    sky.addColorStop(0, "#090d26"); sky.addColorStop(.45, "#03050f"); sky.addColorStop(1, "#010205");
+    sky.addColorStop(0, THEME.sky[0]); sky.addColorStop(.45, THEME.sky[1]); sky.addColorStop(1, THEME.sky[2]);
     x.fillStyle = sky; x.fillRect(0, 0, W, H);
     // moon glow
     const mx = W * .8, my = H * .09, mg = x.createRadialGradient(mx, my, 0, mx, my, W * .35);
@@ -44,8 +45,8 @@ const FX = (function () {
     // fixed dim stars
     for (let i = 0; i < 70; i++) { x.fillStyle = `rgba(238,243,255,${rand(.15, .55)})`; x.fillRect(rand(0, W), rand(0, H * .55), 1.5, 1.5); }
     // two rows of tree silhouettes (back lighter, front darker)
-    let px = -20; while (px < W + 40) { const h = rand(H * .16, H * .26); tree(px, x, H + 4, h, h * .55, "#111838"); px += rand(26, 48); }
-    px = -10; while (px < W + 40) { const h = rand(H * .1, H * .17); tree(px, x, H + 6, h, h * .6, "#090d22"); px += rand(30, 60); }
+    let px = -20; while (px < W + 40) { const h = rand(H * .16, H * .26); tree(px, x, H + 4, h, h * .55, THEME.trees[0]); px += rand(26, 48); }
+    px = -10; while (px < W + 40) { const h = rand(H * .1, H * .17); tree(px, x, H + 6, h, h * .6, THEME.trees[1]); px += rand(30, 60); }
   }
   function resize() {
     W = innerWidth; H = innerHeight;
@@ -219,5 +220,5 @@ const FX = (function () {
   document.addEventListener("visibilitychange", () => document.hidden ? pauseAll() : resumeAll());
   window.appPause = pauseAll; window.appResume = resumeAll;
 
-  return { burst, burstXY, shake, Music, paused: false };
+  return { burst, burstXY, shake, Music, paused: false, theme(B) { if (THEME.sky[0] === B.sky[0]) return; THEME = B; drawStill(); frame(performance.now(), true); } };
 })();

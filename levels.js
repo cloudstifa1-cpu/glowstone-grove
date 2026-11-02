@@ -57,12 +57,14 @@
   function progress(goal, res) {
     if (goal.t === "make") return res.steps.reduce((s, st) => s + st.merges.filter(m => m.level === goal.l).length, 0);
     if (goal.t === "roots") return res.steps.reduce((s, st) => s + st.roots.length, 0);
+    if (goal.t === "boss") return res.steps.reduce((s, st) => s + (st.boss ? st.boss.length : 0), 0);
     return res.score;
   }
   function stars(left, drops) { const f = left / drops; return f >= 0.3 ? 3 : f >= 0.12 ? 2 : 1; }
   function goalText(goal) {
     if (goal.t === "make") return `Make ${goal.c} ${E.GEMS[goal.l].name} gem${goal.c > 1 ? "s" : ""}`;
-    if (goal.t === "roots") return `Break ${goal.c} Rootstones`;
+    if (goal.t === "roots") return `Break ${goal.c} ${goal.crit || "Rootstones"}`;
+    if (goal.t === "boss") return `Defeat ${goal.name}`;
     return `Score ${goal.c.toLocaleString()} points`;
   }
 

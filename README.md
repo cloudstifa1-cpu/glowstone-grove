@@ -11,6 +11,7 @@ Merge puzzle for Android. Drop glowing gems, merge 3 into a brighter one, chain 
 - [x] Phase 1 — Core puzzle + Endless Grove
 - [x] Phase 2 — Journey levels (300, bot-tested), goals, stars, level map, boss groves
 - [x] Phase 3 — Forest background, merge sparkles, screen shake, glow, ambient music (made in code), splash
+- [x] v0.9 — 10 areas with creatures (grab, grab two, turn to stone), area bosses every 30 levels, random creatures in Endless
 - [x] v0.8 — Grove-building removed. Forest Path journey (wisp travels to next level), no stars, Row Bomb + Column Zap power-ups bought with Light, darker screen, soft gem glow
 - [ ] Phase 5 — Daily systems
 - [ ] Phase 6 — Ads, purchases, boosters, lives

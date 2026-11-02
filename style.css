@@ -280,3 +280,23 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 .gem::before{content:none;animation:none;}
 .gi{position:absolute;inset:-32%;background:center/contain no-repeat;pointer-events:none;}
 .g8 .gi{animation:shimmer 1.2s linear infinite;}
+
+/* v0.9: creatures and bosses */
+.gem.crit .gi{inset:-22%;}
+.gem .hp{position:absolute;left:50%;bottom:-4%;transform:translateX(-50%);font:900 calc(var(--cell)*.22) Nunito;font-style:normal;letter-spacing:2px;color:#FF5A5F;text-shadow:0 0 6px #FF5A5F,0 1px 0 #000;}
+.gem.restless{animation:wiggle .45s ease-in-out infinite;}
+@keyframes wiggle{25%{transform:rotate(-9deg) scale(1.06);}75%{transform:rotate(9deg) scale(1.06);}}
+.gem.petrify{filter:grayscale(1) brightness(.8);transition:filter .4s;}
+.gem.hurt{animation:hurt .35s;}
+@keyframes hurt{30%{filter:brightness(2.5) saturate(0);transform:scale(.9);}}
+.tendril{position:absolute;height:7px;margin-top:-3.5px;transform-origin:0 50%;border-radius:4px;background:var(--tc);box-shadow:0 0 10px var(--tc);animation:reach .55s ease-in-out forwards;pointer-events:none;z-index:3;}
+@keyframes reach{0%{clip-path:inset(0 100% 0 0);}45%{clip-path:inset(0 0 0 0);}100%{clip-path:inset(0 0 0 0);opacity:0;}}
+.areabanner{display:flex;align-items:center;gap:8px;font:700 18px Fredoka;letter-spacing:.12em;color:var(--ac);text-shadow:0 0 12px var(--ac);padding:6px 16px;border-radius:14px;border:2px solid var(--ac);background:#03050fcc;}
+.areabanner .chip,.crittip .chip{position:relative;display:inline-block;width:40px;height:40px;flex-shrink:0;}
+.areaname{font:700 16px Fredoka;letter-spacing:.14em;color:var(--ac);text-shadow:0 0 12px var(--ac);text-align:center;}
+.bossname{font:700 24px Fredoka;color:var(--coral);text-shadow:0 0 14px var(--coral);text-align:center;}
+.crittip{display:flex;align-items:center;gap:12px;}
+.tipcard{font-size:16px;line-height:1.4;max-width:340px;}.tipcard b{color:var(--gold);}
+.areabanner{position:relative;z-index:2;margin:10px 0;}
+.gem .hp{bottom:2%;padding:0 5px;border-radius:8px;background:#000c;color:#fff;font-size:calc(var(--cell)*.2);line-height:1.25;text-shadow:0 0 6px #FF5A5F;letter-spacing:1px;}
+.gem.bosspart.g30 .hp,.gem.bosspart.g31 .hp,.gem.bosspart.g32 .hp,.gem.bosspart.g33 .hp,.gem.bosspart.g34 .hp,.gem.bosspart.g35 .hp,.gem.bosspart.g36 .hp,.gem.bosspart.g37 .hp,.gem.bosspart.g38 .hp,.gem.bosspart.g39 .hp{z-index:1;}
