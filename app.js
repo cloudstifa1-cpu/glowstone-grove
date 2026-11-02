@@ -85,9 +85,12 @@ function saveGame() { save("gg_game", G && !E.isFull(G.board) ? G : null); }
 const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow, blast };
 
 // ---------- layout ----------
+// Make the board as big as the screen allows: start from the width limit and shrink until
+// the power-up buttons fit above a small strip kept free for tips.
 function fit() {
-  const c = Math.floor(Math.min((innerWidth - 40) / COLS, (innerHeight - 340) / ROWS, 76));
-  document.documentElement.style.setProperty("--cell", Math.max(c, 36) + "px");
+  const root = document.documentElement.style, pw = $("powers");
+  let c = Math.floor(Math.min((innerWidth - 24) / COLS, 80));
+  for (; c > 36; c--) { root.setProperty("--cell", c + "px"); if (!pw || pw.getBoundingClientRect().bottom <= innerHeight - 44) break; }
 }
 addEventListener("resize", fit); fit();
 const cellPx = () => parseFloat(getComputedStyle(document.documentElement).getPropertyValue("--cell"));
@@ -544,7 +547,7 @@ function gameOver() {
   $("shopB").onclick = () => shopScreen(homeScreen);
   G = null;
 }
-function start() { if (!G.mode) G.mode = "endless"; if (G.mode === "endless" && G.until == null) G.until = riseEvery(G.drops); show(null); render(G.board); renderHud(); setTip(); saveGame(); }
+function start() { requestAnimationFrame(fit); if (!G.mode) G.mode = "endless"; if (G.mode === "endless" && G.until == null) G.until = riseEvery(G.drops); show(null); render(G.board); renderHud(); setTip(); saveGame(); }
 $("pauseBtn").onclick = pauseScreen;
 
 // Android back button: pause in game, otherwise go home / close
