@@ -122,18 +122,22 @@ function levelData(n) {
     const start = base.start.map(r => r.map(v => v === ROOT ? crit : v));
     if (n > 3 && !start.some(r => r.includes(crit))) { const c = Math.floor(LV.rng(n * 31)() * COLS); if (start[ROWS - 1][c]) start[ROWS - 1][c] = crit; }
     const has = start.some(r => r.includes(crit)) || base.rpr > 0;
-    const goal = base.goal.t === "roots" ? Object.assign({}, base.goal, { crit: B.crits, icon: crit }) : base.goal;
-    L = Object.assign({}, base, { start, goal, drops: has ? Math.ceil(base.drops * 1.12) : base.drops });
+    const tag = g => g && g.t === "roots" ? Object.assign({}, g, { crit: B.crits, icon: crit }) : g;
+    // new levels (with .every) were tuned by a bot that plays against creatures, so no extra drops needed
+    L = Object.assign({}, base, { start, goal: tag(base.goal), goal2: tag(base.goal2), drops: has && !base.every ? Math.ceil(base.drops * 1.12) : base.drops });
   }
-  L.t = t; L.every = E.POWER[t] === "stone" ? (L.areaBoss ? 7 : 8) : (L.areaBoss ? 3 : 5);
+  L.t = t; L.every = (!L.areaBoss && base.every) || (E.POWER[t] === "stone" ? (L.areaBoss ? 7 : 8) : (L.areaBoss ? 3 : 5));
   return (LCACHE[n] = L);
 }
 const LVL = () => levelData(G.n);
+// Goal progress for both goals (most levels have one; Challenge levels can have two)
+function addProg(res, extra) { const L = LVL(), [a, z] = LV.gains(L, res); G.prog += a + (extra && L.goal.t === "roots" ? extra : 0); G.prog2 = (G.prog2 || 0) + z + (extra && L.goal2 && L.goal2.t === "roots" ? extra : 0); }
+const won = () => G.mode === "level" && LV.won(LVL(), G.prog, G.prog2 || 0);
 const grabEvery = () => G.mode === "level" ? LVL().every : 6;
 function newLevel(n) {
   const L = levelData(n); themeTo(BIOMES[L.t]);
   G = { mode: "level", n, board: L.start.map(r => r.slice()), next: [LV.spawnFor(L.top, Math.random), LV.spawnFor(L.top, Math.random)],
-    score: 0, light: 0, hi: E.highest(L.start), drops: 0, bestChain: 0, stars: 0, until: L.rise || null, left: L.drops, prog: 0, grabIn: L.every };
+    score: 0, light: 0, hi: E.highest(L.start), drops: 0, bestChain: 0, stars: 0, until: L.rise || null, left: L.drops, prog: 0, prog2: 0, grabIn: L.every };
   if (n === 1) G.next = [1, 1];
 }
 function nextGem() { return G.mode === "level" ? LV.spawnFor(LVL().top, Math.random) : E.spawnGem(G.hi); }
@@ -174,7 +178,12 @@ function renderHud() {
     : `<div class="best">BEST ${Math.max(P.best, G.score).toLocaleString()}</div><div class="light">✦ ${(P.light + G.light).toLocaleString()}</div>`;
   const gl = $("goal");
   gl.hidden = !lv;
-  if (lv) { const g = LVL().goal, pr = Math.min(G.prog, g.c); gl.innerHTML = `<span class="gicon">${goalIcon(g)}</span><span class="gtxt">${LV.goalText(g)}</span><span class="gnum">${pr.toLocaleString()}/${g.c.toLocaleString()}</span><i style="width:${100 * pr / g.c}%"></i>`; }
+  if (lv) {
+    const L = LVL(), g = L.goal, pr = Math.min(G.prog, g.c);
+    if (!L.goal2) gl.innerHTML = `<span class="gicon">${goalIcon(g)}</span><span class="gtxt">${LV.goalText(g)}</span><span class="gnum">${pr.toLocaleString()}/${g.c.toLocaleString()}</span><i style="width:${100 * pr / g.c}%"></i>`;
+    else { const g2 = L.goal2, p2 = Math.min(G.prog2 || 0, g2.c), half = (x, p) => `<span class="ghalf${p >= x.c ? " done" : ""}"><span class="gicon">${goalIcon(x)}</span><span class="gnum">${p >= x.c ? "✓" : p.toLocaleString() + "/" + x.c.toLocaleString()}</span></span>`;
+      gl.innerHTML = half(g, pr) + half(g2, p2) + `<i style="width:${50 * (pr / g.c + p2 / g2.c)}%"></i>`; }
+  }
   $("next1").innerHTML = gemHTML(G.next[0]); $("next2").innerHTML = gemHTML(G.next[1]);
   $("rise").hidden = G.until == null;
   if (G.until == null) return;
@@ -266,13 +275,13 @@ async function dropInto(col) {
   G.next = [G.next[1], nextGem()];
   if (res.steps.length && !P.tutorial) { P.tutorial = true; saveAll(); }
   if (G.until != null) G.until--;
-  if (G.mode === "level") { G.left--; G.prog += LV.progress(LVL().goal, res); }
+  if (G.mode === "level") { G.left--; addProg(res); }
   render(G.board); renderHud();
-  if (G.mode === "level" && G.prog >= LVL().goal.c) { busy = false; levelEnd(true); return; }
-  if (await creatureMaybe() && G.mode === "level" && G.prog >= LVL().goal.c) { busy = false; levelEnd(true); return; }
+  if (won()) { busy = false; levelEnd(true); return; }
+  if (await creatureMaybe() && won()) { busy = false; levelEnd(true); return; }
   if (E.isFull(G.board)) { busy = false; G.mode === "level" ? levelEnd(false, "full") : gameOver(); return; }
   if (G.until != null && G.until <= 0 && !(await riseRow())) { busy = false; G.mode === "level" ? levelEnd(false, "full") : gameOver(); return; }
-  if (G.mode === "level" && G.prog >= LVL().goal.c) { busy = false; levelEnd(true); return; }
+  if (won()) { busy = false; levelEnd(true); return; }
   if (G.mode === "level" && G.left <= 0) { busy = false; levelEnd(false, "drops"); return; }
   renderHud(); saveGame();
   busy = false; setTip();
@@ -307,7 +316,7 @@ async function creatureMaybe() {
   render(f.board, fcls); if (far) await sleep(110 + 55 * far + 30);
   await animSteps(res.steps, f.board.map(r => r.slice()));
   G.board = res.board; G.score += res.score; G.light += res.light;
-  if (G.mode === "level") G.prog += LV.progress(LVL().goal, res);
+  if (G.mode === "level") addProg(res);
   render(G.board); renderHud();
   return true;
 }
@@ -325,7 +334,7 @@ async function riseRow() {
   await sleep(420);
   await animSteps(r.steps, r.before.map(x => x.slice()));
   G.board = r.board; G.score += r.score; G.light += r.light; G.until = G.mode === "level" ? LVL().rise : E.riseEvery(G.drops);
-  if (G.mode === "level") G.prog += LV.progress(LVL().goal, r);
+  if (G.mode === "level") addProg(r);
   render(G.board);
   return true;
 }
@@ -381,7 +390,7 @@ function setTip() {
 
 // ---------- screens ----------
 function show(id) { if (G) { G.aim = null; document.body.classList.remove("aiming"); } for (const s of ["home", "pause", "over", "help", "map"]) $(s).hidden = s !== id; $("app").style.visibility = id && id !== "pause" && id !== "over" ? "hidden" : ""; }
-function goalIcon(g) { return g.t === "make" ? `<span class="chip">${gemHTML(g.l)}</span>` : g.t === "roots" || g.t === "boss" ? `<span class="chip">${gemHTML(g.icon || 9)}</span>` : `<span class="gstar">★</span>`; }
+function goalIcon(g) { return g.t === "chain" ? `<span class="gstar">×${g.l}</span>` : g.t === "make" ? `<span class="chip">${gemHTML(g.l)}</span>` : g.t === "roots" || g.t === "boss" ? `<span class="chip">${gemHTML(g.icon || 9)}</span>` : `<span class="gstar">★</span>`; }
 const starRow = (n, big) => [1, 2, 3].map(i => `<span class="st${i <= n ? " on" : ""}${big ? " big" : ""}" style="animation-delay:${big ? i * 0.35 : 0}s">★</span>`).join("");
 function settingsScreen() {
   $("help").innerHTML = `<div class="h2">Settings</div>${toggles()}
@@ -539,7 +548,7 @@ function levelIntro(n) {
   const tip = L.areaBoss ? `<div class="card tipcard">${B.boss} fills the bottom row. Each part takes <b>2 hits</b>: make merges right beside it. It will ${does.replace("them", "it")} every <b>${L.every}</b> drops. <b>Row Bombs and Column Zaps can't hurt it!</b></div>`
     : hasCrit ? `<div class="card tipcard crittip"><span class="chip">${gemHTML(20 + L.t)}</span><span><b>${B.crits}</b> ${does} every ${L.every} drops. Break them with a merge right beside them. Bombs and Zaps can't hurt them.</span></div>` : "";
   $("over").innerHTML = `${(n - 1) % 30 === 0 ? `<div class="areaname" style="--ac:${B.color}">AREA ${L.t + 1} · ${B.area.toUpperCase()}</div>` : ""}${L.areaBoss ? `<div class="bossbadge">AREA BOSS</div><div class="bossname">${B.boss}</div>` : L.boss ? `<div class="bossbadge">CHALLENGE</div>` : ""}<div class="h2">Level ${n}</div>
-    <div class="card goalcard"><div class="bigicon">${goalIcon(L.goal)}</div><div class="gbig">${LV.goalText(L.goal)}</div><div>in <b>${L.drops}</b> drops</div>${L.rise ? `<div class="warnline">▲ New rows rise every ${L.rise} drops</div>` : ""}</div>${tip}
+    <div class="card goalcard"><div class="bigicon">${goalIcon(L.goal)}</div><div class="gbig">${LV.goalText(L.goal)}</div>${L.goal2 ? `<div class="gand">AND</div><div class="bigicon">${goalIcon(L.goal2)}</div><div class="gbig">${LV.goalText(L.goal2)}</div>` : ""}<div>in <b>${L.drops}</b> drops</div>${L.tw && L.tw.length ? `<div class="twists">${L.tw.map(x => LV.TWIST_NAMES[x]).join(" · ")}</div>` : ""}${L.rise ? `<div class="warnline">▲ New rows rise every ${L.rise} drops</div>` : ""}</div>${tip}
     <div class="stats">Power-ups: 💥 ${P.inv.row} &nbsp; ⚡ ${P.inv.col}</div>
     <button class="btn lime big" id="goBtn">PLAY</button><button class="btn cyan" id="backBtn">FOREST PATH</button>`;
   show("over");
@@ -611,10 +620,10 @@ async function usePower(col) {
   await animSteps(res.steps, res.first.board.map(r => r.slice()));
   G.board = res.board; G.score += res.score; G.light += res.light; G.stars += res.stars;
   G.hi = Math.max(G.hi, E.highest(G.board));
-  if (G.mode === "level") { const g = LVL().goal; G.prog += LV.progress(g, res) + (g.t === "roots" ? res.first.roots : 0); }
+  if (G.mode === "level") addProg(res, res.first.roots);
   render(G.board); renderHud(); saveGame();
   busy = false; setTip();
-  if (G.mode === "level" && G.prog >= LVL().goal.c) levelEnd(true);
+  if (won()) levelEnd(true);
 }
 
 // ---------- shop ----------
@@ -651,7 +660,7 @@ function levelEnd(win, why) {
        <div class="stats">Score <span class="g">${G.score.toLocaleString()}</span> &nbsp;·&nbsp; Drops left <span class="g">${G.left}</span><br>Light earned <span class="g">✦ ${G.light.toLocaleString()}</span></div>
        ${n < LEVELS.length ? `<button class="btn lime big" id="nextBtn">CONTINUE ▲</button>` : `<div class="gdone">You reached the end of the forest path!</div>`}<div class="row"><button class="btn gold" id="shopB">SHOP</button><button class="btn cyan" id="mapB">FOREST PATH</button></div>`
     : `<div class="h2">So close!</div><div class="subtitle">${why === "drops" ? "OUT OF DROPS" : "THE GROVE FILLED UP"}</div>
-       <div class="card goalcard"><div class="bigicon">${goalIcon(g)}</div><div class="gbig">${Math.min(G.prog, g.c).toLocaleString()} / ${g.c.toLocaleString()}</div><div>${LV.goalText(g)}</div></div>
+       <div class="card goalcard"><div class="bigicon">${goalIcon(g)}</div><div class="gbig">${Math.min(G.prog, g.c).toLocaleString()} / ${g.c.toLocaleString()}</div><div>${LV.goalText(g)}</div>${L.goal2 ? `<div class="gand">AND</div><div class="gbig">${Math.min(G.prog2 || 0, L.goal2.c).toLocaleString()} / ${L.goal2.c.toLocaleString()}</div><div>${LV.goalText(L.goal2)}</div>` : ""}</div>
        <div class="stats">Light earned <span class="g">✦ ${G.light.toLocaleString()}</span></div>
        <button class="btn lime big" id="retryBtn">TRY AGAIN</button><button class="btn cyan" id="mapB">LEVEL MAP</button>`;
   show("over");
