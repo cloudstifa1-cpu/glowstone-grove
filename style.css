@@ -304,3 +304,5 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 .btn.danger{background:var(--coral);color:#000;box-shadow:0 5px 0 #a8343a,0 0 18px #FF5A5F55;}
 .resethead{font:700 15px Fredoka;letter-spacing:.16em;color:var(--coral);margin-top:10px;}
 #help .row .btn.danger{min-width:150px;font-size:16px;}
+.rowhl{position:absolute;left:0;right:0;border-radius:10px;background:linear-gradient(90deg,#FF8A1F00,#FF8A1F55,#FF8A1F00);box-shadow:inset 0 0 0 2px #FFD447aa;pointer-events:none;}
+.pbombrow{position:absolute;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.8);animation:pop .25s;filter:drop-shadow(0 0 12px #FF8A1F);}

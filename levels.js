@@ -48,7 +48,7 @@
     return (SEQ[n] = t);
   }
   // Twists: extra rules that make a level feel different. More of them as the budget grows.
-  const TWISTS = ["crowd", "rise", "swarm", "hungry", "colors"];
+  const TWISTS = ["crowd", "rise", "swarm", "colors"];
   const TWIST_NAMES = { crowd: "Crowded start", rise: "Rising rows", swarm: "Creature swarm", hungry: "Hungry creatures", colors: "Extra gem colors" };
   function twistsFor(n, B, top) {
     if (n < 6) return [];
@@ -96,7 +96,7 @@
     if (tw.includes("swarm")) crits += 2 + (B > 0.7);
     crits = Math.min(10, crits);
     const rows = Math.min(3, tw.includes("crowd") ? 3 : 1 + Math.floor(rnd() * 2) + (crits > 6));
-    const base = E.POWER[crit - 20] === "stone" ? 8 : 5, every = tw.includes("hungry") ? base - 2 : base;
+    const base = E.POWER[crit - 20] === "stone" ? 8 : 5, every = base;
     const L = { n, boss, h, top, goal, start: startBoard(rows, crits, top, rnd, crit), rise, rpr, every, tw };
     if (goal2) L.goal2 = goal2;
     return L;

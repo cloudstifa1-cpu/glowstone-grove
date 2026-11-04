@@ -126,7 +126,7 @@ function levelData(n) {
     // new levels (with .every) were tuned by a bot that plays against creatures, so no extra drops needed
     L = Object.assign({}, base, { start, goal: tag(base.goal), goal2: tag(base.goal2), drops: has && !base.every ? Math.ceil(base.drops * 1.12) : base.drops });
   }
-  L.t = t; L.every = (!L.areaBoss && base.every) || (E.POWER[t] === "stone" ? (L.areaBoss ? 7 : 8) : (L.areaBoss ? 3 : 5));
+  L.t = t; L.every = E.POWER[t] === "stone" ? (L.areaBoss ? 7 : 8) : (L.areaBoss ? 3 : 5); // creatures act every 5 drops (stone-makers every 8)
   return (LCACHE[n] = L);
 }
 const LVL = () => levelData(G.n);
@@ -350,6 +350,8 @@ async function riseRow() {
     const col = e.target.closest(".col"); if (!col || busy) return;
     active = col; col.classList.add("on"); longed = false;
     const rect = $("cols").getBoundingClientRect(), r = Math.floor((e.clientY - rect.top) / cellPx()), c = +col.dataset.c;
+    tapRow = Math.max(0, Math.min(ROWS - 1, r));
+    if (G && G.aim === "row") { col.classList.remove("on"); const hl = document.createElement("div"); hl.className = "rowhl"; hl.style.top = tapRow * cellPx() + "px"; hl.style.height = cellPx() + "px"; $("fx").appendChild(hl); setTimeout(() => hl.remove(), 350); return; }
     timer = setTimeout(() => { longed = true; showHold(r, c); }, 450);
   });
   $("cols").addEventListener("pointerup", e => {
@@ -458,7 +460,7 @@ function helpScreen() {
     <p>Three <b>Moons</b> make a <b>Star Heart</b>, which clears its whole row and column.</p>
     <p><b>Every few drops a new row rises</b> from the bottom with gray <b>Rootstones</b>. They can't merge; make a merge right next to one to break it. Watch the <b>▲ NEW ROW</b> counter.</p>
     <p><b>Creatures</b> live in each area of the Forest Path. Every few drops one reaches out to <b>grab</b> a gem beside it (some grab two, some turn gems to stone). Break them with a merge right beside them. Each area ends with a <b>boss</b> across the bottom row.</p>
-    <p><b>Power-ups:</b> 💥 <b>Row Bomb</b> drops into a column and blasts the row it lands on. ⚡ <b>Column Zap</b> clears a whole column. Using one doesn't cost a drop. Buy more with ✦ Light in the <b>Shop</b>.</p>
+    <p><b>Power-ups:</b> 💥 <b>Row Bomb</b>: tap any row to blast it clean. ⚡ <b>Column Zap</b> clears a whole column. Using one doesn't cost a drop. Buy more with ✦ Light in the <b>Shop</b>.</p>
     <p>If a row rises while a gem sits in the <b>top row</b>, or every column is full, the game ends. <b>Hold your finger on a gem</b> to see what it becomes.</p></div>
     <button class="btn cyan" id="hb">BACK</button>`;
   show("help"); $("hb").onclick = homeScreen;
@@ -548,7 +550,7 @@ function levelIntro(n) {
   const tip = L.areaBoss ? `<div class="card tipcard">${B.boss} fills the bottom row. Each part takes <b>2 hits</b>: make merges right beside it. It will ${does.replace("them", "it")} every <b>${L.every}</b> drops. <b>Row Bombs and Column Zaps can't hurt it!</b></div>`
     : hasCrit ? `<div class="card tipcard crittip"><span class="chip">${gemHTML(20 + L.t)}</span><span><b>${B.crits}</b> ${does} every ${L.every} drops. Break them with a merge right beside them. Bombs and Zaps can't hurt them.</span></div>` : "";
   $("over").innerHTML = `${(n - 1) % 30 === 0 ? `<div class="areaname" style="--ac:${B.color}">AREA ${L.t + 1} · ${B.area.toUpperCase()}</div>` : ""}${L.areaBoss ? `<div class="bossbadge">AREA BOSS</div><div class="bossname">${B.boss}</div>` : L.boss ? `<div class="bossbadge">CHALLENGE</div>` : ""}<div class="h2">Level ${n}</div>
-    <div class="card goalcard"><div class="bigicon">${goalIcon(L.goal)}</div><div class="gbig">${LV.goalText(L.goal)}</div>${L.goal2 ? `<div class="gand">AND</div><div class="bigicon">${goalIcon(L.goal2)}</div><div class="gbig">${LV.goalText(L.goal2)}</div>` : ""}<div>in <b>${L.drops}</b> drops</div>${L.tw && L.tw.length ? `<div class="twists">${L.tw.map(x => LV.TWIST_NAMES[x]).join(" · ")}</div>` : ""}${L.rise ? `<div class="warnline">▲ New rows rise every ${L.rise} drops</div>` : ""}</div>${tip}
+    <div class="card goalcard"><div class="bigicon">${goalIcon(L.goal)}</div><div class="gbig">${LV.goalText(L.goal)}</div>${L.goal2 ? `<div class="gand">AND</div><div class="bigicon">${goalIcon(L.goal2)}</div><div class="gbig">${LV.goalText(L.goal2)}</div>` : ""}<div>in <b>${L.drops}</b> drops</div>${L.tw && L.tw.length ? `<div class="twists">${L.tw.map(x => LV.TWIST_NAMES[x]).filter(Boolean).join(" · ")}</div>` : ""}${L.rise ? `<div class="warnline">▲ New rows rise every ${L.rise} drops</div>` : ""}</div>${tip}
     <div class="stats">Power-ups: 💥 ${P.inv.row} &nbsp; ⚡ ${P.inv.col}</div>
     <button class="btn lime big" id="goBtn">PLAY</button><button class="btn cyan" id="backBtn">FOREST PATH</button>`;
   show("over");
@@ -558,9 +560,9 @@ function levelIntro(n) {
   $("backBtn").onclick = () => mapScreen();
 }
 
-// ---------- power-ups: Row Bomb (drops into a column, clears the row it lands on) and Column Zap ----------
+// ---------- power-ups: Row Bomb (tap any row to clear it) and Column Zap ----------
 const POWERS = {
-  row: { icon: "💥", name: "Row Bomb", short: "Row", cost: 60, desc: "Drop it into any column. It blasts the whole row it lands on.", aim: "Tap a column to drop the <b>Row Bomb</b>. It clears the row it lands on." },
+  row: { icon: "💥", name: "Row Bomb", short: "Row", cost: 60, desc: "Tap any row on the board to blast it clean.", aim: "Tap any <b>row</b> on the board to blast it with the <b>Row Bomb</b>." },
   col: { icon: "⚡", name: "Column Zap", short: "Column", cost: 50, desc: "Zap any column completely clean.", aim: "Tap a column to <b>zap</b> it clean." }
 };
 function renderPowers() {
@@ -588,6 +590,7 @@ function lineBeam(kind, i) {
   else Object.assign(el.style, { top: 0, bottom: 0, left: (i * s + s * .2) + "px", width: s * .6 + "px", background: "linear-gradient(180deg,#fff0,#fff,#fff0)", boxShadow: "0 0 30px #fff,0 0 60px #3FE0FF" });
   $("fx").appendChild(el); setTimeout(() => el.remove(), 500);
 }
+let tapRow = ROWS - 1;
 async function usePower(col) {
   if (busy) return;
   const kind = G.aim; G.aim = null; document.body.classList.remove("aiming");
@@ -595,14 +598,12 @@ async function usePower(col) {
   const s = cellPx();
   let cells, line;
   if (kind === "row") {
-    const land = E.landingRow(G.board, col);
-    line = land === ROWS - 1 ? ROWS - 1 : land < 0 ? 0 : land + 1;
-    const el = document.createElement("div"); el.className = "falling pbomb"; el.textContent = "💥";
-    el.style.left = col * s + "px"; el.style.top = -s + "px"; $("fx").appendChild(el);
-    const ms = 110 + 40 * (line + 1); el.style.transitionDuration = ms + "ms";
-    requestAnimationFrame(() => requestAnimationFrame(() => { el.style.transform = `translateY(${(line + 1) * s}px)`; }));
+    // the row the player tapped
+    line = tapRow;
+    const el = document.createElement("div"); el.className = "pbomb pbombrow"; el.textContent = "💥";
+    el.style.left = (COLS / 2 - .5) * s + "px"; el.style.top = line * s + "px"; el.style.width = el.style.height = s + "px"; $("fx").appendChild(el);
     tone(300, .3, "sine", .06);
-    await sleep(ms); el.remove();
+    await sleep(220); el.remove();
     cells = [...Array(COLS).keys()].map(c => [line, c]);
   } else { line = col; cells = [...Array(ROWS).keys()].map(r => [r, col]); tone(1200, .25, "sawtooth", .03); }
   const res = E.blast(G.board, cells), cls = {};
