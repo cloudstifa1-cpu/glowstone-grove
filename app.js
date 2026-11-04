@@ -126,7 +126,7 @@ function levelData(n) {
     // new levels (with .every) were tuned by a bot that plays against creatures, so no extra drops needed
     L = Object.assign({}, base, { start, goal: tag(base.goal), goal2: tag(base.goal2), drops: has && !base.every ? Math.ceil(base.drops * 1.12) : base.drops });
   }
-  L.t = t; L.every = (!L.areaBoss && base.every) || E.POWER[t] === "stone" ? (L.areaBoss ? 7 : 8) : (L.areaBoss ? 3 : 5);
+  L.t = t; L.every = (!L.areaBoss && base.every) || (E.POWER[t] === "stone" ? (L.areaBoss ? 7 : 8) : (L.areaBoss ? 3 : 5));
   return (LCACHE[n] = L);
 }
 const LVL = () => levelData(G.n);

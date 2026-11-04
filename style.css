@@ -111,7 +111,7 @@ body.nums .gem .num{display:block;}
 .drops b{font:700 26px/1.1 Fredoka;}
 .drops.low{border-color:var(--coral);}.drops.low span{color:var(--coral);}
 #goal{position:relative;overflow:hidden;width:calc(var(--cell)*6 + 16px);margin-top:8px;display:flex;align-items:center;gap:8px;padding:6px 12px;border-radius:14px;background:var(--panel);border:2px solid var(--gold);font-size:16px;}
-#goal i{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);box-shadow:0 0 8px var(--gold);transition:width .3s;}
+#goal>i{position:absolute;left:0;bottom:0;height:4px;background:var(--gold);box-shadow:0 0 8px var(--gold);transition:width .3s;}
 #goal .gtxt{flex:1;}#goal .ghalf{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;}#goal .ghalf.done .gnum{color:var(--lime,#9CFF57);}#goal .gstar{font:700 18px Fredoka;color:var(--gold);}
 .gand{font:700 14px Fredoka;color:var(--gold);letter-spacing:2px;margin:4px 0;}.twists{color:var(--cyan,#3FE0FF);font-weight:700;margin-top:6px;}#goal .gnum{font:700 18px Fredoka;color:var(--gold);}
 #goal .chip,.goalcard .chip{position:relative;display:inline-block;width:30px;height:30px;vertical-align:middle;}
