@@ -39,7 +39,7 @@ function spawnGem(hi, rnd) {
 }
 
 // Drops between rising rows: starts at 15, speeds up to every 7 (tuned with tools/bot.js)
-function riseEvery(drops) { return Math.max(7, 15 - Math.floor(drops / 35)); }
+function riseEvery(drops) { return Math.max(9, 17 - Math.floor(drops / 35)); } // 2 drops more breathing room than before
 function rootsPerRow(drops) { return drops < 150 ? 2 : 3; }
 
 function findGroups(b) {

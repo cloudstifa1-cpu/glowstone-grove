@@ -383,6 +383,30 @@ function setTip() {
 function show(id) { if (G) { G.aim = null; document.body.classList.remove("aiming"); } for (const s of ["home", "pause", "over", "help", "map"]) $(s).hidden = s !== id; $("app").style.visibility = id && id !== "pause" && id !== "over" ? "hidden" : ""; }
 function goalIcon(g) { return g.t === "make" ? `<span class="chip">${gemHTML(g.l)}</span>` : g.t === "roots" || g.t === "boss" ? `<span class="chip">${gemHTML(g.icon || 9)}</span>` : `<span class="gstar">★</span>`; }
 const starRow = (n, big) => [1, 2, 3].map(i => `<span class="st${i <= n ? " on" : ""}${big ? " big" : ""}" style="animation-delay:${big ? i * 0.35 : 0}s">★</span>`).join("");
+function settingsScreen() {
+  $("help").innerHTML = `<div class="h2">Settings</div>${toggles()}
+    <div class="resethead">RESET</div>
+    <div class="row"><button class="btn danger" id="rsLevels">RESET LEVELS</button><button class="btn danger" id="rsEndless">RESET ENDLESS</button></div>
+    <button class="btn cyan" id="hb">BACK</button>`;
+  show("help"); $("hb").onclick = homeScreen;
+  $("rsLevels").onclick = () => confirmReset("levels");
+  $("rsEndless").onclick = () => confirmReset("endless");
+}
+// Ask before wiping anything. Light and power-ups are kept either way.
+function confirmReset(which) {
+  const lv = which === "levels";
+  $("help").innerHTML = `<div class="h2">Reset ${lv ? "Levels" : "Endless"}?</div>
+    <div class="card">${lv ? `This sends you back to <b>Level 1</b> at the start of the Forest Path and clears any level you have in progress.`
+      : `This sets your <b>Endless best score</b> back to 0 and clears any Endless game in progress.`}<br><br>Your <b>✦ Light</b> and <b>power-ups</b> are kept. This can't be undone.</div>
+    <button class="btn danger big" id="rsYes">YES, RESET</button><button class="btn cyan" id="rsNo">CANCEL</button>`;
+  $("rsNo").onclick = settingsScreen;
+  $("rsYes").onclick = () => {
+    const saved = load("gg_game", null);
+    if (lv) { P.level = 1; P.stars = {}; if (saved && saved.mode === "level") save("gg_game", null); }
+    else { P.best = 0; if (saved && saved.mode !== "level") save("gg_game", null); }
+    saveAll(); sfx.tap(); callout(lv ? "LEVELS RESET" : "ENDLESS RESET"); homeScreen();
+  };
+}
 function toggles() {
   const t = (k, label) => `<button class="toggle${S[k] ? " on" : ""}" data-t="${k}">${label}<i>${S[k] ? "ON" : "OFF"}</i></button>`;
   return t("sound", "Sound effects") + t("music", "Music") + t("buzz", "Vibrate") + t("nums", "Show numbers on gems");
@@ -413,7 +437,7 @@ function homeScreen() {
   $("mapBtn").onclick = () => mapScreen();
   $("shopBtn").onclick = () => shopScreen(homeScreen);
   $("helpBtn").onclick = helpScreen;
-  $("setBtn").onclick = () => { $("help").innerHTML = `<div class="h2">Settings</div>${toggles()}<button class="btn cyan" id="hb">BACK</button>`; show("help"); $("hb").onclick = homeScreen; };
+  $("setBtn").onclick = settingsScreen;
 }
 function helpScreen() {
   let ch = ""; for (let i = 1; i <= 8; i++) ch += `<div><div class="chip">${gemHTML(i)}</div>${GEMS[i].name}</div>`;

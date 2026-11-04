@@ -300,3 +300,6 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 .areabanner{position:relative;z-index:2;margin:10px 0;}
 .gem .hp{bottom:2%;padding:0 5px;border-radius:8px;background:#000c;color:#fff;font-size:calc(var(--cell)*.2);line-height:1.25;text-shadow:0 0 6px #FF5A5F;letter-spacing:1px;}
 .gem.bosspart.g30 .hp,.gem.bosspart.g31 .hp,.gem.bosspart.g32 .hp,.gem.bosspart.g33 .hp,.gem.bosspart.g34 .hp,.gem.bosspart.g35 .hp,.gem.bosspart.g36 .hp,.gem.bosspart.g37 .hp,.gem.bosspart.g38 .hp,.gem.bosspart.g39 .hp{z-index:1;}
+.btn.danger{background:var(--coral);color:#000;box-shadow:0 5px 0 #a8343a,0 0 18px #FF5A5F55;}
+.resethead{font:700 15px Fredoka;letter-spacing:.16em;color:var(--coral);margin-top:10px;}
+#help .row .btn.danger{min-width:150px;font-size:16px;}
