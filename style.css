@@ -306,3 +306,11 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 #help .row .btn.danger{min-width:150px;font-size:16px;}
 .rowhl{position:absolute;left:0;right:0;border-radius:10px;background:linear-gradient(90deg,#FF8A1F00,#FF8A1F55,#FF8A1F00);box-shadow:inset 0 0 0 2px #FFD447aa;pointer-events:none;}
 .pbombrow{position:absolute;display:flex;align-items:center;justify-content:center;font-size:calc(var(--cell)*.8);animation:pop .25s;filter:drop-shadow(0 0 12px #FF8A1F);}
+
+/* v0.10.2: show 3 upcoming gems, all the same easy-to-see size, bigger numbers */
+#nextRow{height:60px;gap:8px;}
+.next-label{font-size:14px;letter-spacing:.08em;}
+.next.big,.next.small{width:56px;height:56px;opacity:1;}
+.next .gem .num{font-size:17px;line-height:21px;padding:0 6px;border-radius:8px;right:2%;bottom:2%;}
+.rise-pill{min-width:74px;}
+@media (max-width:360px){.next.big,.next.small{width:50px;height:50px;}.next-label{font-size:12px;}.rise-pill{min-width:66px;}}

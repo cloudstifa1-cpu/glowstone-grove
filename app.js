@@ -184,7 +184,7 @@ function renderHud() {
     else { const g2 = L.goal2, p2 = Math.min(G.prog2 || 0, g2.c), half = (x, p) => `<span class="ghalf${p >= x.c ? " done" : ""}"><span class="gicon">${goalIcon(x)}</span><span class="gnum">${p >= x.c ? "✓" : p.toLocaleString() + "/" + x.c.toLocaleString()}</span></span>`;
       gl.innerHTML = half(g, pr) + half(g2, p2) + `<i style="width:${50 * (pr / g.c + p2 / g2.c)}%"></i>`; }
   }
-  $("next1").innerHTML = gemHTML(G.next[0]); $("next2").innerHTML = gemHTML(G.next[1]);
+  $("next1").innerHTML = gemHTML(G.next[0]); $("next2").innerHTML = gemHTML(G.next[1]); $("next3").innerHTML = gemHTML(G.next[2]);
   $("rise").hidden = G.until == null;
   if (G.until == null) return;
   const rs = $("rise"), danger = G.until <= 2 && G.board[0].some(v => v);
@@ -272,7 +272,7 @@ async function dropInto(col) {
   G.board = res.board; G.score += res.score; G.light += res.light; G.drops++;
   G.bestChain = Math.max(G.bestChain, res.chain); G.stars += res.stars;
   G.hi = Math.max(G.hi, E.highest(G.board), ...res.steps.flatMap(st => st.merges.map(m => m.level)));
-  G.next = [G.next[1], nextGem()];
+  G.next = G.next.slice(1).concat(nextGem());  // always 3 upcoming gems
   if (res.steps.length && !P.tutorial) { P.tutorial = true; saveAll(); }
   if (G.until != null) G.until--;
   if (G.mode === "level") { G.left--; addProg(res); }
@@ -686,7 +686,7 @@ function gameOver() {
   $("shopB").onclick = () => shopScreen(homeScreen);
   G = null;
 }
-function start() { requestAnimationFrame(fit); if (!G.mode) G.mode = "endless"; if (G.mode === "endless" && G.until == null) G.until = riseEvery(G.drops); show(null); render(G.board); renderHud(); setTip(); saveGame(); }
+function start() { while (G.next.length < 3) G.next.push(nextGem()); requestAnimationFrame(fit); if (!G.mode) G.mode = "endless"; if (G.mode === "endless" && G.until == null) G.until = riseEvery(G.drops); show(null); render(G.board); renderHud(); setTip(); saveGame(); }
 $("pauseBtn").onclick = pauseScreen;
 
 // Android back button: pause in game, otherwise go home / close
