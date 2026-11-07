@@ -134,7 +134,7 @@ const LVL = () => levelData(G.n);
 function addProg(res, extra) { const L = LVL(), [a, z] = LV.gains(L, res); G.prog += a + (extra && L.goal.t === "roots" ? extra : 0); G.prog2 = (G.prog2 || 0) + z + (extra && L.goal2 && L.goal2.t === "roots" ? extra : 0); }
 const won = () => G.mode === "level" && LV.won(LVL(), G.prog, G.prog2 || 0);
 const grabEvery = () => G.mode === "level" ? LVL().every : 6;
-const ENDLESS_MAX_CREATURES = 3; // most creatures allowed on the Endless board at once
+const ENDLESS_MAX_CREATURES = 4; // most creatures allowed on the Endless board at once
 function newLevel(n) {
   const L = levelData(n); themeTo(BIOMES[L.t]);
   G = { mode: "level", n, board: L.start.map(r => r.slice()), next: [LV.spawnFor(L.top, Math.random), LV.spawnFor(L.top, Math.random)],
