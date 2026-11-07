@@ -134,6 +134,7 @@ const LVL = () => levelData(G.n);
 function addProg(res, extra) { const L = LVL(), [a, z] = LV.gains(L, res); G.prog += a + (extra && L.goal.t === "roots" ? extra : 0); G.prog2 = (G.prog2 || 0) + z + (extra && L.goal2 && L.goal2.t === "roots" ? extra : 0); }
 const won = () => G.mode === "level" && LV.won(LVL(), G.prog, G.prog2 || 0);
 const grabEvery = () => G.mode === "level" ? LVL().every : 6;
+const ENDLESS_MAX_CREATURES = 3; // most creatures allowed on the Endless board at once
 function newLevel(n) {
   const L = levelData(n); themeTo(BIOMES[L.t]);
   G = { mode: "level", n, board: L.start.map(r => r.slice()), next: [LV.spawnFor(L.top, Math.random), LV.spawnFor(L.top, Math.random)],
@@ -324,7 +325,9 @@ async function creatureMaybe() {
 // Endless pressure: a row of gems and Rootstones pushes up from the bottom
 async function riseRow() {
   // in levels, the area's creature rises; in Endless, creatures from any area sometimes replace Rootstones
-  const kind = G.mode === "level" ? () => 20 + LVL().t : rnd => (G.drops >= 25 && rnd() < .3) ? 20 + Math.floor(rnd() * BIOMES.length) : ROOT;
+  // Endless is capped at ENDLESS_MAX_CREATURES on the board at once (counting ones already there), so they can't pile up
+  let crits = G.board.reduce((n, row) => n + row.filter(E.isCreature).length, 0);
+  const kind = G.mode === "level" ? () => 20 + LVL().t : rnd => (G.drops >= 25 && crits < ENDLESS_MAX_CREATURES && rnd() < .3) ? (crits++, 20 + Math.floor(rnd() * BIOMES.length)) : ROOT;
   const r = E.rise(G.board, G.mode === "level" ? LVL().rpr : E.rootsPerRow(G.drops), Math.random, kind);
   if (!r) return false;
   sfx.rise(); FX.shake(1);
