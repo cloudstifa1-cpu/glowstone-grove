@@ -185,7 +185,7 @@ function renderHud() {
     else { const g2 = L.goal2, p2 = Math.min(G.prog2 || 0, g2.c), half = (x, p) => `<span class="ghalf${p >= x.c ? " done" : ""}"><span class="gicon">${goalIcon(x)}</span><span class="gnum">${p >= x.c ? "✓" : p.toLocaleString() + "/" + x.c.toLocaleString()}</span></span>`;
       gl.innerHTML = half(g, pr) + half(g2, p2) + `<i style="width:${50 * (pr / g.c + p2 / g2.c)}%"></i>`; }
   }
-  $("next1").innerHTML = gemHTML(G.next[0]); $("next2").innerHTML = gemHTML(G.next[1]); $("next3").innerHTML = gemHTML(G.next[2]);
+  $("next1").innerHTML = gemHTML(G.next[0]); $("next2").innerHTML = gemHTML(G.next[1]);
   $("rise").hidden = G.until == null;
   if (G.until == null) return;
   const rs = $("rise"), danger = G.until <= 2 && G.board[0].some(v => v);
@@ -256,6 +256,7 @@ async function dropInto(col) {
   const gem = G.next[0], res = E.play(G.board, col, gem);
   if (!res) { buzz(30); return; }
   busy = true; setTip();
+  $("next1").innerHTML = "";  // gem leaves the NEXT box the instant you tap
   sfx.drop();
   // falling gem
   const s = cellPx(), el = document.createElement("div");
