@@ -208,7 +208,7 @@ const FX = (function () {
     el.addEventListener("pointerdown", close);
     setTimeout(close, 2200);
   }
-  splash();
+  // splash(); — removed: the Android heart screen (MainActivity) is the opening screen now
 
   // music starts on the first touch (phones block sound before that)
   addEventListener("pointerdown", () => Music.sync(), { capture: true });
