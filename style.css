@@ -158,7 +158,7 @@ body{background:transparent!important;}
 #splash .sgem svg{width:100%;height:100%;animation:shimmer 2.4s linear infinite;}
 #splash .title{animation:pop .7s cubic-bezier(.3,1.6,.5,1);}
 #splash .subtitle{animation:glowP 1.6s ease-in-out infinite;}
-#splash .studio{position:absolute;left:0;right:0;bottom:calc(36px + env(safe-area-inset-bottom,0px));text-align:center;font:700 20px Fredoka;letter-spacing:.28em;color:#FFFFFF;text-shadow:0 0 14px #FFD447,0 0 28px #FF8A1F99;}
+#splash .studio{margin-bottom:6px;text-align:center;font:700 20px Fredoka;letter-spacing:.28em;color:#FFFFFF;text-shadow:0 0 14px #FFD447,0 0 28px #FF8A1F99;}
 @keyframes sgem{50%{transform:translateY(-10px) scale(1.05);}}
 
 /* Phase 4: Grove Map */
@@ -315,3 +315,8 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 .next .gem .num{font-size:17px;line-height:21px;padding:0 6px;border-radius:8px;right:2%;bottom:2%;}
 .rise-pill{min-width:74px;}
 @media (max-width:360px){.next.big,.next.small{width:50px;height:50px;}.next-label{font-size:12px;}.rise-pill{min-width:66px;}}
+
+/* v0.10.5: tips are a small help card over the board (tap to close) instead of text that overlapped the power-up buttons */
+#tip{position:fixed;left:16px;right:16px;top:30%;bottom:auto;margin:0 auto;max-width:340px;padding:14px 16px 10px;background:#0B1026F2;border:2px solid #FFD447;border-radius:16px;box-shadow:0 0 24px #000c,0 0 14px #FFD44766;z-index:30;pointer-events:auto;font-size:17px;line-height:1.35;color:#FFFFFF;text-align:center;}
+#tip::after{content:"TAP TO CLOSE";display:block;margin-top:8px;font-size:12px;letter-spacing:.15em;color:#FFD447;}
+#tip.shut,#tip:empty{display:none;}

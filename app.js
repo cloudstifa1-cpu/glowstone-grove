@@ -703,3 +703,13 @@ window.handleBack = function () {
 
 // First time ever: skip menus and open straight into Level 1
 if (!P.seen) { P.seen = true; saveAll(); newLevel(1); start(); } else homeScreen();
+
+// v0.10.5: help card. Tapping it closes it; it stays closed until a different tip comes up.
+(function tipCard() {
+  const t = $("tip"); let closed = "";
+  new MutationObserver(() => t.classList.toggle("shut", !t.innerHTML || t.innerHTML === closed)).observe(t, { childList: true, subtree: true, characterData: true });
+  t.addEventListener("click", () => {
+    closed = t.innerHTML; t.classList.add("shut");
+    if (!P.pwHint && /Row Bomb/.test(closed)) { P.pwHint = true; saveAll(); renderPowers(); }
+  });
+})();

@@ -201,12 +201,12 @@ const FX = (function () {
   // ---------- 5) splash ----------
   function splash() {
     const el = document.createElement("div"); el.id = "splash";
-    el.innerHTML = `<div class="sgem"><svg viewBox="0 0 100 100"><use href="#s8"/></svg></div><div class="title">Glowstone<br>Grove</div><div class="subtitle">TAP TO BEGIN</div><div class="studio">EVERLAST SOFTWARE</div>`;
+    el.innerHTML = `<div class="studio">EVERLAST SOFTWARE</div><div class="sgem"><svg viewBox="0 0 100 100"><use href="#s8"/></svg></div><div class="title">Glowstone<br>Grove</div><div class="subtitle">TAP TO BEGIN</div>`;
     document.body.appendChild(el);
-    let gone = false;
+    let gone = false; const t0 = Date.now();
     const close = () => { if (gone) return; gone = true; el.classList.add("out"); setTimeout(() => el.remove(), 600); };
-    el.addEventListener("pointerdown", close);
-    setTimeout(close, 2200);
+    el.addEventListener("pointerdown", () => { if (Date.now() - t0 > 1500) close(); }); // studio name stays at least 1.5s
+    setTimeout(close, 4000);
   }
   splash();
 
