@@ -2,7 +2,7 @@ package com.ravens.glowstonegrove;
 import android.app.Activity;import android.os.Bundle;import android.os.Build;import android.os.Vibrator;import android.os.VibrationEffect;
 import android.graphics.Color;import android.webkit.WebView;import android.webkit.WebSettings;import android.webkit.JavascriptInterface;import android.webkit.ValueCallback;
 public class MainActivity extends Activity {
-  WebView w;
+  WebView w;android.widget.FrameLayout root;android.view.View cover;
   @Override protected void onCreate(Bundle b){super.onCreate(b);
     getWindow().setStatusBarColor(Color.BLACK);getWindow().setNavigationBarColor(Color.BLACK);
     w=new WebView(this);w.setBackgroundColor(Color.parseColor("#0B1026"));
@@ -12,8 +12,8 @@ public class MainActivity extends Activity {
     // The game loads behind it, then it switches over: at least 2 seconds, or until the game is ready.
     final long t0=android.os.SystemClock.uptimeMillis();
     w.setWebViewClient(new android.webkit.WebViewClient(){boolean done;@Override public void onPageFinished(WebView v,String u){if(done)return;done=true;
-      long wait=Math.max(0,2000-(android.os.SystemClock.uptimeMillis()-t0));new android.os.Handler().postDelayed(new Runnable(){public void run(){setContentView(w);getWindow().setStatusBarColor(Color.parseColor("#0B1026"));getWindow().setNavigationBarColor(Color.parseColor("#0B1026"));}},wait);}});
-    setContentView(openingScreen());w.loadUrl("file:///android_asset/index.html");}
+      long wait=Math.max(0,2000-(android.os.SystemClock.uptimeMillis()-t0));new android.os.Handler().postDelayed(new Runnable(){public void run(){root.removeView(cover);getWindow().setStatusBarColor(Color.parseColor("#0B1026"));getWindow().setNavigationBarColor(Color.parseColor("#0B1026"));w.requestFocus();}},wait);}});
+    root=new android.widget.FrameLayout(this);root.addView(w);cover=openingScreen();cover.setClickable(true);root.addView(cover);setContentView(root);w.loadUrl("file:///android_asset/index.html");}
   android.view.View openingScreen(){float dp=getResources().getDisplayMetrics().density;
     android.widget.LinearLayout l=new android.widget.LinearLayout(this);l.setOrientation(android.widget.LinearLayout.VERTICAL);l.setGravity(android.view.Gravity.CENTER);l.setBackgroundColor(Color.BLACK);
     android.widget.TextView t=new android.widget.TextView(this);t.setText("EverLife Software");t.setTextColor(Color.WHITE);t.setTextSize(24);t.setTypeface(android.graphics.Typeface.DEFAULT_BOLD);
