@@ -1,4 +1,4 @@
-# Glowstone Grove — Blueprint
+# Glowstone Grove — rules and map for Claude
 
 Read this first in any new chat. Update the "Done" and "Next" lists at the end of every work session.
 
