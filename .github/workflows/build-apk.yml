@@ -35,6 +35,9 @@ jobs:
       - name: Tests - bot plays 50 games without crashing
         run: node tools/bot.js 50
 
+      - name: Tests - Grove Rush clock and combo blasts
+        run: node tools/rush.js 200
+
       - name: Install Android build tools
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

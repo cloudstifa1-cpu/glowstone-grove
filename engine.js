@@ -201,4 +201,25 @@ function creatureTurn(board, rnd) {
 }
 const hasCreature = b => b.some(row => row.some(isCreature));
 
-if (typeof module !== "undefined") module.exports = { CRIT, BOSS1, BOSS2, POWER, isCrit, isBoss, isCreature, typeOf, creatureTurn, hasCreature, blast, COLS, ROWS, STAR, ROOT, GEMS, rise, resolve, riseEvery, rootsPerRow, emptyBoard, landingRow, isFull, highest, spawnGem, findGroups, gravity, play };
+// ---------- Grove Rush ----------
+// A combo (2 or more merges from one drop, as a chain or side by side) ends in a blast that clears the gems around the last merged gem.
+const BLAST_CHAIN = 2;
+function chainBlastCells(res) {
+  if (!res || !res.steps.length || res.steps.reduce((n, st) => n + st.merges.length, 0) < BLAST_CHAIN) return null;
+  const last = res.steps[res.steps.length - 1], m = last.merges[last.merges.length - 1];
+  let [tr, tc] = m.target;
+  const mv = last.moves.find(v => v.from[0] === tr && v.from[1] === tc); if (mv) [tr, tc] = mv.to; // where it fell to
+  const cells = [];
+  for (let r = tr - 1; r <= tr + 1; r++) for (let c = tc - 1; c <= tc + 1; c++)
+    if (r >= 0 && r < ROWS && c >= 0 && c < COLS && !(r === tr && c === tc) && res.board[r][c] && !isCreature(res.board[r][c])) cells.push([r, c]);
+  return cells.length ? { at: [tr, tc], cells } : null;
+}
+// Grove Rush clock (seconds): every merge gives time back, longer chains give more, a blast gives a bonus
+const RUSH = { start: 60, max: 90, perMerge: 2, perChain: 1, blast: 3 };
+function rushGain(res) {
+  if (!res) return 0;
+  let t = 0; for (const st of res.steps) t += st.merges.length * RUSH.perMerge;
+  return t + Math.max(0, res.chain - 1) * RUSH.perChain;
+}
+
+if (typeof module !== "undefined") module.exports = { BLAST_CHAIN, chainBlastCells, RUSH, rushGain, CRIT, BOSS1, BOSS2, POWER, isCrit, isBoss, isCreature, typeOf, creatureTurn, hasCreature, blast, COLS, ROWS, STAR, ROOT, GEMS, rise, resolve, riseEvery, rootsPerRow, emptyBoard, landingRow, isFull, highest, spawnGem, findGroups, gravity, play };

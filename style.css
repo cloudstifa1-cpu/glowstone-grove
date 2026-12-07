@@ -320,3 +320,11 @@ body.aiming .col.on{background:linear-gradient(180deg,#FFD44766,#FFD44718);}
 #tip{position:fixed;left:16px;right:16px;top:30%;bottom:auto;margin:0 auto;max-width:340px;padding:14px 16px 10px;background:#0B1026F2;border:2px solid #FFD447;border-radius:16px;box-shadow:0 0 24px #000c,0 0 14px #FFD44766;z-index:30;pointer-events:auto;font-size:17px;line-height:1.35;color:#FFFFFF;text-align:center;}
 #tip::after{content:"TAP TO CLOSE";display:block;margin-top:8px;font-size:12px;letter-spacing:.15em;color:#FFD447;}
 #tip.shut,#tip:empty{display:none;}
+
+/* Grove Rush: clock pill and combo blast flash */
+.drops.clock{border-color:#FFD447;}.drops.clock span{color:#FFD447;}
+.drops.clock.low{border-color:var(--coral);animation:clockPulse .5s ease-in-out infinite alternate;}.drops.clock.low span,.drops.clock.low b{color:#FF6B6B;}
+@keyframes clockPulse{to{transform:scale(1.08);box-shadow:0 0 16px #FF6B6B;}}
+body.flash::after{content:"";position:fixed;inset:0;background:radial-gradient(circle,#FFFFFFcc,#FFD44766 45%,transparent 75%);pointer-events:none;z-index:25;animation:blastFlash .45s ease-out forwards;}
+@keyframes blastFlash{from{opacity:1}to{opacity:0}}
+.callout.gold{color:#FFF6C8;text-shadow:0 0 18px #FFD447,0 0 40px #FF8A1F,0 3px 0 #0009;font-size:40px;}

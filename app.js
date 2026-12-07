@@ -68,7 +68,7 @@ function gemHTML(v, cls) {
 function load(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v == null ? d : v; } catch (e) { return d; } }
 function save(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 const S = Object.assign({ sound: true, music: true, buzz: true, nums: false }, load("gg_settings", {}));
-const P = Object.assign({ best: 0, light: 0, games: 0, tutorial: false, level: 1, stars: {}, seen: false, restored: 0, inv: { row: 2, col: 2 } }, load("gg_profile", {}));
+const P = Object.assign({ best: 0, light: 0, games: 0, tutorial: false, level: 1, stars: {}, seen: false, restored: 0, inv: { row: 2, col: 2 }, rushBest: 0 }, load("gg_profile", {}));
 function saveAll() { save("gg_settings", S); save("gg_profile", P); }
 
 // ---------- sound + vibration ----------
@@ -106,6 +106,8 @@ function newGame() {
   // first game: start with an easy setup so the first merge happens fast
   if (!P.tutorial) { G.board[6][1] = 1; G.board[6][3] = 1; G.next = [1, 2]; }
 }
+// Grove Rush: Endless board against a countdown clock
+function newRush() { newGame(); G.mode = "rush"; G.time = E.RUSH.start; }
 // Each level gets its area's creature (Rootstones become creatures) and every 30th level is the area boss
 const BOSS_DROPS = [65, 70, 75, 80, 115, 70, 110, 80, 75, 85]; // tuned by tools/bosssim.js
 const LCACHE = {};
@@ -143,7 +145,7 @@ function newLevel(n) {
 }
 function nextGem() { return G.mode === "level" ? LV.spawnFor(LVL().top, Math.random) : E.spawnGem(G.hi); }
 function saveGame() { save("gg_game", G && !E.isFull(G.board) ? G : null); }
-const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow, blast, creatureTurn, hasCreature, isCreature, POWER };
+const E = { emptyBoard, landingRow, isFull, highest, spawnGem, play, rise, riseEvery, rootsPerRow, blast, creatureTurn, hasCreature, isCreature, POWER, chainBlastCells, rushGain, RUSH };
 
 // ---------- layout ----------
 // Make the board as big as the screen allows: start from the width limit and shrink until
@@ -173,9 +175,10 @@ function renderHud() {
   renderPowers();
   $("score").textContent = G.score.toLocaleString();
   const lv = G.mode === "level";
-  $("modeLbl").textContent = lv ? (LVL().areaBoss ? "BOSS · LEVEL " : LVL().boss ? "CHALLENGE " : "LEVEL ") + G.n : "ENDLESS GROVE";
+  $("modeLbl").textContent = lv ? (LVL().areaBoss ? "BOSS · LEVEL " : LVL().boss ? "CHALLENGE " : "LEVEL ") + G.n : G.mode === "rush" ? "GROVE RUSH" : "ENDLESS GROVE";
   $("modeLbl").classList.toggle("boss", lv && LVL().boss);
   $("hudR").innerHTML = lv ? `<div class="drops${G.left <= 5 ? " low" : ""}"><span>DROPS</span><b>${G.left}</b></div>`
+    : G.mode === "rush" ? `<div class="drops clock${G.time <= 10 ? " low" : ""}" id="clock"><span>TIME</span><b>${Math.ceil(G.time)}</b></div>`
     : `<div class="best">BEST ${Math.max(P.best, G.score).toLocaleString()}</div><div class="light">✦ ${(P.light + G.light).toLocaleString()}</div>`;
   const gl = $("goal");
   gl.hidden = !lv;
@@ -278,6 +281,8 @@ async function dropInto(col) {
   if (res.steps.length && !P.tutorial) { P.tutorial = true; saveAll(); }
   if (G.until != null) G.until--;
   if (G.mode === "level") { G.left--; addProg(res); }
+  if (G.mode === "rush") addTime(E.rushGain(res), res);
+  if (G.mode !== "level") await comboBlast(res);
   render(G.board); renderHud();
   if (won()) { busy = false; levelEnd(true); return; }
   if (await creatureMaybe() && won()) { busy = false; levelEnd(true); return; }
@@ -389,6 +394,7 @@ function setTip() {
     if (G.n === 1 && G.drops === 0) hand(1, 5);
     return;
   }
+  if (G.mode === "rush" && !P.rushHint && G.drops < 3) { t.innerHTML = "<b>Beat the clock!</b> Every merge adds time.<br>Make <b>2 merges from one drop</b> for a <b>COMBO BLAST</b>!"; return; }
   if (P.tutorial) { t.innerHTML = ""; return; }
   t.innerHTML = G.drops === 0 ? "Tap a column to drop the gem.<br><b>Drop it between the two Embers!</b>" : "<b>3 matching gems</b> touching side-by-side or up-and-down <b>merge</b> into a brighter gem.";
   if (G.drops === 0) hand(2, 4);
@@ -436,18 +442,20 @@ function homeScreen() {
   const saved = load("gg_game", null);
   let row = ""; for (let i = 1; i <= 8; i++) row += `<div class="chip">${gemHTML(i)}</div>`;
   const lvl = Math.min(P.level, LEVELS.length);
-  const sv = saved ? (saved.mode === "level" ? "CONTINUE LEVEL " + saved.n : "CONTINUE ENDLESS") : "";
+  const sv = saved ? (saved.mode === "level" ? "CONTINUE LEVEL " + saved.n : saved.mode === "rush" ? "CONTINUE RUSH" : "CONTINUE ENDLESS") : "";
   $("home").innerHTML = `<div class="gemrow">${row}</div>
     <h1 class="title">Glowstone<br>Grove</h1><div class="subtitle">DROP · MERGE · GLOW</div>
     <div class="ghead"><div class="glight">✦ ${P.light.toLocaleString()}</div><div class="gstars">💥 ${P.inv.row} &nbsp; ⚡ ${P.inv.col}</div></div>
     ${saved ? `<button class="btn lime" id="contBtn">${sv}</button>` : ""}
     <button class="btn ${saved ? "cyan" : "lime"} big" id="lvlBtn">PLAY LEVEL ${lvl}</button>
     <div class="row"><button class="btn cyan" id="mapBtn">FOREST PATH</button><button class="btn cyan" id="playBtn">ENDLESS</button></div>
-    <div class="stats">ENDLESS BEST <span class="g">${P.best.toLocaleString()}</span></div>
+    <button class="btn gold big" id="rushBtn">⏱ GROVE RUSH</button>
+    <div class="stats">ENDLESS BEST <span class="g">${P.best.toLocaleString()}</span> &nbsp;·&nbsp; RUSH BEST <span class="g">${P.rushBest.toLocaleString()}</span></div>
     <div class="row"><button class="btn gold" id="shopBtn">SHOP</button><button class="btn ghost" id="helpBtn">HELP</button><button class="btn ghost" id="setBtn">SETTINGS</button></div>`;
   show("home");
   if (saved) $("contBtn").onclick = () => { G = saved; start(); };
   $("playBtn").onclick = () => { newGame(); start(); };
+  $("rushBtn").onclick = () => { newRush(); start(); };
   $("lvlBtn").onclick = () => levelIntro(lvl);
   $("mapBtn").onclick = () => mapScreen();
   $("shopBtn").onclick = () => shopScreen(homeScreen);
@@ -464,6 +472,7 @@ function helpScreen() {
     <p>Three <b>Moons</b> make a <b>Star Heart</b>, which clears its whole row and column.</p>
     <p><b>Every few drops a new row rises</b> from the bottom with gray <b>Rootstones</b>. They can't merge; make a merge right next to one to break it. Watch the <b>▲ NEW ROW</b> counter.</p>
     <p><b>Creatures</b> live in each area of the Forest Path. Every few drops one reaches out to <b>grab</b> a gem beside it (some grab two, some turn gems to stone). Break them with a merge right beside them. Each area ends with a <b>boss</b> across the bottom row.</p>
+    <p><b>⏱ Grove Rush:</b> beat the clock! Every merge adds time. Make <b>2 or more merges from one drop</b> for a <b>COMBO BLAST</b> that clears the gems around it (Rush and Endless).</p>
     <p><b>Power-ups:</b> 💥 <b>Row Bomb</b>: tap any row to blast it clean. ⚡ <b>Column Zap</b> clears a whole column. Using one doesn't cost a drop. Buy more with ✦ Light in the <b>Shop</b>.</p>
     <p>If a row rises while a gem sits in the <b>top row</b>, or every column is full, the game ends. <b>Hold your finger on a gem</b> to see what it becomes.</p></div>
     <button class="btn cyan" id="hb">BACK</button>`;
@@ -475,7 +484,7 @@ function pauseScreen() {
     <div class="row"><button class="btn ghost" id="restBtn">RESTART</button><button class="btn ghost" id="homeBtn">HOME</button></div>`;
   show("pause");
   $("resBtn").onclick = () => show(null);
-  $("restBtn").onclick = () => { if (G.mode === "level") newLevel(G.n); else newGame(); start(); };
+  $("restBtn").onclick = () => { if (G.mode === "level") newLevel(G.n); else if (G.mode === "rush") newRush(); else newGame(); start(); };
   $("homeBtn").onclick = () => { saveGame(); homeScreen(); };
 }
 
@@ -631,6 +640,52 @@ async function usePower(col) {
   if (won()) levelEnd(true);
 }
 
+// ---------- Grove Rush clock + combo blasts ----------
+// Give time back and show "+Ns" by the last merge
+function addTime(sec, res) {
+  if (!sec || G.mode !== "rush") return;
+  G.time = Math.min(E.RUSH.max, G.time + sec);
+  const st = res && res.steps && res.steps[res.steps.length - 1], m = st && st.merges[st.merges.length - 1];
+  if (m) setTimeout(() => floatText(Math.max(0, m.target[0] - 1), m.target[1], "+" + sec + "s"), 120);
+  renderClock();
+}
+// 2+ merges from one drop: blast the gems around the last merged gem (Endless and Rush)
+async function comboBlast(res) {
+  const bl = E.chainBlastCells(res); if (!bl) return;
+  const [ar, ac] = bl.at, out = E.blast(G.board, bl.cells), cls = {};
+  for (const [r, c] of out.first.cleared) cls[r * COLS + c] = { c: "mout" };
+  render(G.board, cls);
+  document.querySelectorAll(".callout").forEach(x => x.remove());
+  callout("COMBO BLAST!"); document.querySelector(".callout").classList.add("gold");
+  tone(90, .4, "triangle", .2); tone(60, .5, "sine", .2, .03); tone(880, .25, "square", .04, .05); buzz(120); FX.shake(5);
+  const v0 = G.board[ar][ac]; FX.burst(ar, ac, v0 >= 1 && v0 <= 8 ? v0 : 7, true);
+  for (const [r, c] of out.first.cleared) { const v = G.board[r][c]; FX.burst(r, c, v >= 1 && v <= 8 ? v : 7); }
+  document.body.classList.remove("flash"); void document.body.offsetWidth; document.body.classList.add("flash");
+  await sleep(320);
+  render(out.first.afterClear);
+  const fcls = {}; let far = 0;
+  for (const mv of out.first.moves) { const d = mv.to[0] - mv.from[0]; fcls[mv.to[0] * COLS + mv.to[1]] = { c: "fall", d }; far = Math.max(far, d); }
+  render(out.first.board, fcls);
+  if (far) await sleep(110 + 55 * far + 30);
+  await animSteps(out.steps, out.first.board.map(r => r.slice()));
+  G.board = out.board; G.score += out.score; G.light += out.light; G.stars += out.stars;
+  G.hi = Math.max(G.hi, E.highest(G.board)); G.blasts = (G.blasts || 0) + 1;
+  if (G.mode === "rush") addTime(E.RUSH.blast + E.rushGain(out), out.steps.length ? out : res);
+}
+function renderClock() {
+  const el = $("clock"); if (!el || !G || G.mode !== "rush") return;
+  el.querySelector("b").textContent = Math.ceil(G.time); el.classList.toggle("low", G.time <= 10);
+}
+// the clock only runs while you're playing (not during animations, menus, pause or with the app in the background)
+setInterval(() => {
+  if (!G || G.mode !== "rush" || busy || document.hidden || !$("pause").hidden || !$("over").hidden || $("app").style.visibility === "hidden") return;
+  const before = Math.ceil(G.time);
+  G.time = Math.max(0, G.time - 0.1);
+  if (Math.ceil(G.time) < before && G.time <= 10 && G.time > 0) tone(1000, .06, "square", .03);
+  renderClock();
+  if (G.time <= 0) gameOver("time");
+}, 100);
+
 // ---------- shop ----------
 function shopScreen(back) {
   $("help").innerHTML = `<div class="h2">Shop</div><div class="glight big">✦ ${P.light.toLocaleString()}</div>
@@ -675,17 +730,17 @@ function levelEnd(win, why) {
   $("mapB").onclick = mapScreen;
   G = null;
 }
-function gameOver() {
+function gameOver(why) {
   sfx.over();
-  const newBest = G.score > P.best;
-  P.best = Math.max(P.best, G.score); P.light += G.light; P.games++; saveAll(); save("gg_game", null);
-  $("over").innerHTML = `<div class="h2">So close!</div><div class="subtitle">THE GROVE IS FULL</div>
+  const rush = G.mode === "rush", bk = rush ? "rushBest" : "best", newBest = G.score > P[bk];
+  P[bk] = Math.max(P[bk], G.score); P.light += G.light; P.games++; if (rush) P.rushHint = true; saveAll(); save("gg_game", null);
+  $("over").innerHTML = `<div class="h2">${why === "time" ? "Time's up!" : "So close!"}</div><div class="subtitle">${why === "time" ? "GROVE RUSH" : "THE GROVE IS FULL"}</div>
     ${newBest ? `<div class="newbest">NEW BEST!</div>` : ""}
     <div class="score" style="font-size:48px">${G.score.toLocaleString()}</div>
-    <div class="stats">Light earned <span class="g">✦ ${G.light.toLocaleString()}</span><br>Biggest gem: <span class="g">${GEMS[G.hi].name}</span> &nbsp;·&nbsp; Best chain: <span class="g">×${G.bestChain || 1}</span><br>Gems dropped: <span class="g">${G.drops}</span></div>
+    <div class="stats">Light earned <span class="g">✦ ${G.light.toLocaleString()}</span><br>Biggest gem: <span class="g">${GEMS[G.hi].name}</span> &nbsp;·&nbsp; Best chain: <span class="g">×${G.bestChain || 1}</span><br>Gems dropped: <span class="g">${G.drops}</span>${G.blasts ? ` &nbsp;·&nbsp; Combo blasts: <span class="g">${G.blasts}</span>` : ""}</div>
     <button class="btn lime" id="againBtn">PLAY AGAIN</button><button class="btn gold" id="shopB">SHOP</button><button class="btn cyan" id="ohome">HOME</button>`;
   show("over");
-  $("againBtn").onclick = () => { newGame(); start(); };
+  $("againBtn").onclick = () => { rush ? newRush() : newGame(); start(); };
   $("ohome").onclick = homeScreen;
   $("shopB").onclick = () => shopScreen(homeScreen);
   G = null;

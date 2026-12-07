@@ -22,9 +22,12 @@ Raven downloads `GlowstoneGrove.apk` from Releases → latest on the phone.
 - Drop design kept (match-3 tried and dropped). Grove-building and 3 stars removed.
 - 300 Journey levels; each level should have its own challenge, not the same goal with different move counts.
 - Power-ups: Row Bomb, Column Zap (bought with Light), in Journey and Endless.
+- Grove Rush (timed mode, Dec 2026): Endless board + countdown clock (start 60s, max 90s, +2s per merge, +1s per extra chain step, +3s per blast). Tuned with `tools/rush.js`.
+- Combo blast: 2+ merges from one drop clears the 8 cells around the last merged gem (Rush and Endless only; Journey levels untouched so their tuning holds).
 
 ## Done
 - Phases 1–4, v0.8, v0.9 (see README for details).
+- v0.11.0: Grove Rush mode + combo blasts (Raven found the game boring; this adds pressure and big blowups).
 
 ## Next
 - Phase 5 — Daily systems
