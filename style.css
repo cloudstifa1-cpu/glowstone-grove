@@ -370,3 +370,20 @@ body.flash::after{content:"";position:fixed;inset:0;background:radial-gradient(c
 .q-totem .btn{min-width:84px;min-height:46px;font-size:18px;padding:8px 12px;}
 .q-totem .btn.ghost{color:#fff;}
 #questBtn small{font-size:13px;letter-spacing:.1em;opacity:.85;}
+
+/* Match Quest v2: compact top, bigger gems, slower blink-out clears */
+#quest{gap:5px;padding:6px 6px 10px;}
+#quest .q-top .icon-btn{width:40px;height:40px;font-size:16px;border-radius:12px;}
+#quest .q-mid .mode{font-size:11px;}
+#quest .q-mid .score{font-size:24px;}
+#quest .drops.clock{min-width:58px;padding:2px 10px;border-radius:12px;}
+#quest .drops.clock span{font-size:10px;}#quest .drops.clock b{font-size:24px;}
+#quest .q-goals{gap:6px;}
+#quest .q-goal{padding:2px 9px 2px 3px;border-radius:11px;font-size:15px;gap:4px;}
+#quest .q-goal .chip{width:26px;height:26px;}
+#quest .q-combo{font-size:12px;}#quest .q-combo i{height:7px;}
+.qt{transition:transform .32s cubic-bezier(.3,1.2,.6,1);}
+.qt .gem{inset:-3%;}
+.qt.gone{opacity:1;}
+.qt.gone .gem{animation:qBlink .42s ease-in forwards;transition:none;}
+@keyframes qBlink{0%{transform:scale(1);opacity:1}22%{transform:scale(1.22);opacity:1;filter:brightness(2.6) drop-shadow(0 0 12px #fff)}40%{opacity:.2}55%{opacity:1;filter:brightness(2)}75%{opacity:.25}100%{transform:scale(.2);opacity:0}}

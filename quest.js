@@ -1,7 +1,7 @@
 // Glowstone Grove — Match Quest screen (Montezuma-style test mode). Uses match3.js for the rules.
 // Clock always running, speed combos, bombs / lightning / time / ×2 pieces, color goals, totems between levels.
 const Quest = (() => {
-  const N = M3.N;
+  const ROWS = M3.ROWS, COLS = M3.COLS;
   P.quest = Object.assign({ lv: 1, pts: 0, best: 0, tot: { clock: 0, fire: 0, star: 0 } }, P.quest || {});
   let Q = null, el = null, cell = 48, tiles = new Map(), tick = null;
   const BADGE = { bomb: "💣", zap: "⚡", time: "⏱", x2: "×2" };
@@ -14,21 +14,22 @@ const Quest = (() => {
   function close() { stopClock(); Q = null; if (el) el.hidden = true; homeScreen(); }
 
   function start(n) {
-    const L = M3.level(n), t = P.quest.tot;
+    const L = M3.level(n), t = P.quest.tot; M3.config({ colors: L.colors, heart: L.heart });
     Q = { n, goals: L.goals, time: L.time + t.clock * 10, board: M3.newBoard(), score: 0, combo: 0, last: 0, x2Until: 0, busy: false, sel: null, over: false,
       fireEvery: t.fire ? 30 - t.fire * 6 : 0, fireT: 0, idle: 0, maxCombo: 5 + t.star, moves: 0, bestCombo: 0 };
-    cell = Math.floor(Math.min(innerWidth - 20, 460, innerHeight - 300) / N);
+    cell = Math.floor(Math.min((innerWidth - 12) / COLS, (innerHeight - 170) / ROWS, 72));
     el.innerHTML = `
       <div class="q-top"><button class="icon-btn" id="qX" aria-label="Quit">✕</button>
         <div class="q-mid"><div class="mode">MATCH QUEST · LEVEL ${n}</div><div class="score" id="qScore">0</div></div>
         <div class="drops clock" id="qClock"><span>TIME</span><b>${Math.ceil(Q.time)}</b></div></div>
       <div class="q-goals" id="qGoals"></div>
       <div class="q-combo"><span id="qComboT">COMBO</span><i><b id="qComboBar"></b></i><span id="qX2" hidden>×2 SCORE</span></div>
-      <div class="q-board" id="qb" style="width:${cell * N}px;height:${cell * N}px;--qc:${cell}px"></div>
-      <div class="q-tip">Swipe or tap two gems to swap them. Match fast for combos!</div>
+      <div class="q-board" id="qb" style="width:${cell * COLS}px;height:${cell * ROWS}px;--qc:${cell}px"></div>
       <div class="q-panel" id="qPanel" hidden></div>`;
     $("qX").onclick = close;
     tiles.clear(); renderGoals(); draw(Q.board, true); bindBoard();
+    if (n === 1) setTimeout(() => callout("SWIPE TO MATCH!"), 300);
+    if (L.heart) setTimeout(() => callout("BRING ❤ TO THE BOTTOM!"), 300);
     startClock();
   }
 
@@ -42,7 +43,7 @@ const Quest = (() => {
   // put every tile where the board says; new tiles start above the board (fresh: id -> rows above)
   function draw(b, instant, fresh) {
     const live = new Set();
-    for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) {
+    for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) {
       const t = b[r][c]; live.add(t.id);
       let d = tiles.get(t.id);
       if (!d) {
@@ -87,7 +88,7 @@ const Quest = (() => {
     b.onpointerup = () => {
       if (!down || down.used) { down = null; return; }
       const p = down.p; down = null;
-      if (p[0] < 0 || p[0] >= N || p[1] < 0 || p[1] >= N) return;
+      if (p[0] < 0 || p[0] >= ROWS || p[1] < 0 || p[1] >= COLS) return;
       if (Q.sel && M3.adjacent(Q.sel, p)) { const a = Q.sel; select(null); trySwap(a, p); }
       else select(Q.sel && Q.sel[0] === p[0] && Q.sel[1] === p[1] ? null : p);
     };
@@ -100,16 +101,16 @@ const Quest = (() => {
 
   // ---------- a move ----------
   async function trySwap(a, z) {
-    if (Q.busy || Q.over || z[0] < 0 || z[0] >= N || z[1] < 0 || z[1] >= N) return;
+    if (Q.busy || Q.over || z[0] < 0 || z[0] >= ROWS || z[1] < 0 || z[1] >= COLS) return;
     Q.busy = true;
     const res = M3.play(Q.board, a, z);
     const ta = Q.board[a[0]][a[1]], tz = Q.board[z[0]][z[1]];
     tiles.get(ta.id).style.transform = pos(z[0], z[1]); tiles.get(tz.id).style.transform = pos(a[0], a[1]);
-    await sleep(170);
+    await sleep(260);
     if (!res) { // no match: swap back
       tone(150, .12, "square", .04); buzz(20);
       tiles.get(ta.id).style.transform = pos(a[0], a[1]); tiles.get(tz.id).style.transform = pos(z[0], z[1]);
-      await sleep(170); Q.busy = false; return;
+      await sleep(260); Q.busy = false; return;
     }
     const now = performance.now();
     Q.combo = now - Q.last < COMBO_WINDOW ? Math.min(Q.maxCombo, Q.combo + 1) : 1;
@@ -123,7 +124,8 @@ const Quest = (() => {
       for (const f of s.fired) blastFX(f);
       const sample = s.cleared.length > 12 ? s.cleared.filter((_, k) => k % 3 === 0) : s.cleared;
       for (const [r, c] of sample) { const [x, y] = center(r, c), col = M3color(cur[r][c].c); FX.burstXY(x, y, [col, "#FFFFFF"], 5, false); }
-      const mult = (performance.now() < Q.x2Until ? 2 : 1) * Q.combo * (1 + i * .5), pts = Math.round(s.count * 10 * mult);
+      const mult = (performance.now() < Q.x2Until ? 2 : 1) * Q.combo * (1 + i * .5), pts = Math.round(s.count * 10 * mult) + (s.hearts || 0) * 250;
+      if (s.hearts) { for (const [r, c] of s.cleared) { pop("+1 ❤", r, c, "make"); const [x, y] = center(r, c); FX.burstXY(x, y, ["#FF5FC8", "#FFD447", "#FFFFFF"], 26, true); } sfx.star(); }
       Q.score += pts;
       const [r0, c0] = s.cleared[Math.floor(s.cleared.length / 2)] || [3, 3]; pop("+" + pts, r0, c0);
       for (const g of Q.goals) g.have += s.got[g.c] || 0;
@@ -132,11 +134,11 @@ const Quest = (() => {
       for (const m of s.created) setTimeout(() => pop(m.kind === "zap" ? "LIGHTNING!" : "BOMB!", m.r, m.c, "make"), 60);
       sfx.merge(Math.min(i + 1, 6), Math.min(Q.combo + 1, 7));
       renderGoals(); renderTop();
-      await sleep(210);
+      await sleep(s.hearts ? 300 : 420);
       // fall + refill
       const fresh = {}; for (const f of s.fresh) fresh[f.id] = f.from;
       draw(s.board, false, fresh); cur = s.board;
-      await sleep(240);
+      await sleep(360);
     }
     Q.board = res.board; Q.last = performance.now();
     if (res.shuffled) { callout("SHUFFLE!"); draw(Q.board, true); }
@@ -169,7 +171,7 @@ const Quest = (() => {
   }
   function stopClock() { if (tick) clearInterval(tick); tick = null; }
   function fireTotem() {
-    const plain = []; for (let r = 0; r < N; r++) for (let c = 0; c < N; c++) if (!Q.board[r][c].s) plain.push([r, c]);
+    const plain = []; for (let r = 0; r < ROWS; r++) for (let c = 0; c < COLS; c++) if (!Q.board[r][c].s && Q.board[r][c].c !== M3.HEART) plain.push([r, c]);
     if (!plain.length) return;
     const [r, c] = plain[Math.floor(Math.random() * plain.length)], t = Q.board[r][c];
     t.s = "bomb"; tiles.get(t.id).remove(); tiles.delete(t.id); draw(Q.board, true);
