@@ -38,6 +38,9 @@ jobs:
       - name: Tests - Grove Rush clock and combo blasts
         run: node tools/rush.js 200
 
+      - name: Tests - Match Quest rules and difficulty
+        run: node tools/match3.js 40
+
       - name: Install Android build tools
         run: |
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true

@@ -450,12 +450,14 @@ function homeScreen() {
     <button class="btn ${saved ? "cyan" : "lime"} big" id="lvlBtn">PLAY LEVEL ${lvl}</button>
     <div class="row"><button class="btn cyan" id="mapBtn">FOREST PATH</button><button class="btn cyan" id="playBtn">ENDLESS</button></div>
     <button class="btn gold big" id="rushBtn">⏱ GROVE RUSH</button>
+    <button class="btn cyan big" id="questBtn">💎 MATCH QUEST <small>TEST</small></button>
     <div class="stats">ENDLESS BEST <span class="g">${P.best.toLocaleString()}</span> &nbsp;·&nbsp; RUSH BEST <span class="g">${P.rushBest.toLocaleString()}</span></div>
     <div class="row"><button class="btn gold" id="shopBtn">SHOP</button><button class="btn ghost" id="helpBtn">HELP</button><button class="btn ghost" id="setBtn">SETTINGS</button></div>`;
   show("home");
   if (saved) $("contBtn").onclick = () => { G = saved; start(); };
   $("playBtn").onclick = () => { newGame(); start(); };
   $("rushBtn").onclick = () => { newRush(); start(); };
+  $("questBtn").onclick = () => Quest.open();
   $("lvlBtn").onclick = () => levelIntro(lvl);
   $("mapBtn").onclick = () => mapScreen();
   $("shopBtn").onclick = () => shopScreen(homeScreen);
@@ -750,6 +752,7 @@ $("pauseBtn").onclick = pauseScreen;
 
 // Android back button: pause in game, otherwise go home / close
 window.handleBack = function () {
+  if (window.Quest && Quest.isOpen()) { Quest.close(); return true; }
   if (!$("home").hidden) return false;
   if (!$("help").hidden || !$("over").hidden || !$("map").hidden) { homeScreen(); return true; }
   if (!$("pause").hidden) { show(null); return true; }

@@ -25,10 +25,14 @@ Raven downloads `GlowstoneGrove.apk` from Releases → latest on the phone.
 - Grove Rush (timed mode, Dec 2026): Endless board + countdown clock (start 60s, max 90s, +2s per merge, +1s per extra chain step, +3s per blast). Tuned with `tools/rush.js`.
 - Combo blast: 2+ merges from one drop clears the 8 cells around the last merged gem (Rush and Endless only; Journey levels untouched so their tuning holds).
 
+- Match Quest (TEST mode, Dec 2026): Montezuma-style swap match-3 — `match3.js` (rules) + `quest.js` (screen). 90s clock, speed combos (2.6s window), 4-match bomb, 5-match lightning, L/T bomb, falling ⏱ +5s and ×2 pieces, color goals, totems (Clock/Fire/Star) bought with Quest points. Tests/tuning: `tools/match3.js`. If Raven likes it, it becomes the main game.
+
 ## Done
 - Phases 1–4, v0.8, v0.9 (see README for details).
-- v0.11.0: Grove Rush mode + combo blasts (Raven found the game boring; this adds pressure and big blowups).
+- v0.11.0: Grove Rush mode + combo blasts. Raven: not better (blasts make the heart hard).
+- v0.12.0: Match Quest test mode (Raven only enjoyed Treasures of Montezuma among match-3s).
 
 ## Next
+- Raven plays Match Quest test → decide if it becomes the main game (then rebuild Journey around it)
 - Phase 5 — Daily systems
 - Phase 6 — Ads, purchases, boosters, lives
